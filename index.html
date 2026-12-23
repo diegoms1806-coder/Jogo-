@@ -153,6 +153,78 @@ function init(){
  const trimMat=textured(0xf7faf8,porcelainTex,.3,.12,.008);
  for(const [x,z,w,d] of [[0,-3.91,7.8,.08],[0,3.91,7.8,.08],[-3.91,0,.08,7.8],[3.91,0,.08,7.8]]){let trim=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),trimMat);trim.position.set(x,.02,z);scene.add(trim)}
  
+
+ // Cenário decorativo inspirado no banheiro colorido da referência.
+ const bronze=textured(0xb77b43,metalTex,.2,.82,.008);
+ const darkWood=textured(0x70452c,woodTex,.42,.04,.035);
+ const purple=mat(0x7433a0,.42), lilac=mat(0xb77bd0,.45);
+ const glassMat=new THREE.MeshPhysicalMaterial({color:0xc9f4ff,transparent:true,opacity:.19,roughness:.08,metalness:.12,clearcoat:1,side:THREE.DoubleSide});
+ function box(w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+ function cyl(rt,rb,h,material,x,y,z){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,20),material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+ // Faixa de mosaicos lilás ao redor das paredes.
+ box(7.9,.24,.035,purple,0,1.18,-3.89);
+ box(7.9,.24,.035,purple,0,1.18,3.89);
+ box(.035,.24,7.8,purple,-3.89,1.18,0);
+ box(.035,.24,7.8,purple,3.89,1.18,0);
+ for(let i=0;i<30;i++){box(.19,.16,.018,i%3===0?lilac:mat(0x9857b5),-3.72+i*.255,1.18,-3.86)}
+ // Janela ampla com vista para um jardim ensolarado.
+ const sky=new THREE.MeshBasicMaterial({color:0x8bd7ec});
+ box(1.85,1.02,.035,sky,.75,2.55,-3.88);
+ const greenery=[0x4e9d48,0x7fc65c,0x2e7849,0xc0d66b];
+ for(let i=0;i<13;i++){let leaf=new THREE.Mesh(new THREE.SphereGeometry(.18,12,10),new THREE.MeshStandardMaterial({color:greenery[i%4],roughness:.8}));leaf.scale.set(1.3,.55,.25);leaf.position.set(-.05+(i%5)*.38,2.12+Math.floor(i/5)*.3,-3.81);leaf.rotation.z=(i%3-1)*.45;scene.add(leaf)}
+ const frameMat=darkWood;
+ box(1.98,.09,.08,frameMat,.75,3.1,-3.82);box(1.98,.09,.08,frameMat,.75,2,-3.82);
+ box(.09,1.18,.08,frameMat,-.24,2.55,-3.82);box(.09,1.18,.08,frameMat,1.74,2.55,-3.82);
+ box(.055,1.02,.07,frameMat,.75,2.55,-3.8);
+ // Estrutura completa do box e chuveiro.
+ for(const [x,z,h] of [[-3.72,-2.7,2.35],[-1.55,-2.7,2.35],[-2.65,-3.78,2.35]]){box(.045,h,.045,bronze,x,1.2,z)}
+ box(2.2,.045,.045,bronze,-2.65,2.38,-2.7);
+ box(2.2,.035,.035,bronze,-2.65,.08,-2.7);
+ const showerPipe=cyl(.025,.025,.7,bronze,-2.15,1.95,-3.28); 
+ const showerArm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.55,16),bronze);showerArm.rotation.z=Math.PI/2;showerArm.position.set(-2.4,2.28,-3.28);scene.add(showerArm);
+ const showerHead=new THREE.Mesh(new THREE.CylinderGeometry(.2,.13,.07,32),bronze);showerHead.rotation.x=Math.PI/2;showerHead.position.set(-2.65,2.27,-3.52);scene.add(showerHead);
+ // Chuveiro com pequenos jatos brilhantes.
+ for(let i=0;i<7;i++)for(let j=0;j<5;j++){let drop=new THREE.Mesh(new THREE.SphereGeometry(.012,8,6),new THREE.MeshBasicMaterial({color:0xb8efff}));drop.position.set(-2.9+i*.085,2.17,-3.52+j*.018);scene.add(drop)}
+ // Moldura de madeira no espelho e iluminação quente lateral.
+ for(const [x,y,w,h] of [[-3.52,1.95,.09,1.52],[-1.88,1.95,.09,1.52],[-2.7,2.71,1.72,.09],[-2.7,1.19,1.72,.09]])box(w,h,.1,darkWood,x,y,1.08);
+ const bulbMat=new THREE.MeshStandardMaterial({color:0xffe5a3,emissive:0xffbd62,emissiveIntensity:1.1});
+ for(const x of [-3.65,-1.75]){cyl(.045,.045,.22,bronze,x,2.65,.98);let b=new THREE.Mesh(new THREE.SphereGeometry(.13,20,16),bulbMat);b.position.set(x,2.48,.98);scene.add(b);let l=new THREE.PointLight(0xffd59b,1.1,3);l.position.set(x,2.45,.75);scene.add(l)}
+ // Prateleiras, frascos coloridos e pequenos acessórios.
+ box(1.45,.07,.32,darkWood,-2.55,2.65,-3.65);box(1.25,.07,.3,darkWood,-2.55,2.12,-3.65);
+ const bottleColors=[0x27a9cf,0xf2a52c,0x8e4bb7,0x42a879,0xe66d9c];
+ for(let i=0;i<5;i++){let bmat=new THREE.MeshPhysicalMaterial({color:bottleColors[i],roughness:.2,metalness:.02,clearcoat:1});cyl(.075,.09,.28,bmat,-3.05+i*.24,2.82,-3.62);cyl(.035,.035,.07,bronze,-3.05+i*.24,2.99,-3.62)}
+ for(let i=0;i<4;i++){let bmat=new THREE.MeshPhysicalMaterial({color:bottleColors[(i+2)%5],roughness:.22,clearcoat:1});cyl(.08,.09,.26,bmat,-3.02+i*.27,2.28,-3.62)}
+ // Plantas com folhas grandes e vasos de cerâmica.
+ function plant(x,z,s=1){
+   const potmat=new THREE.MeshStandardMaterial({color:0xc77b52,roughness:.65});
+   const pot=new THREE.Mesh(new THREE.CylinderGeometry(.22*s,.16*s,.32*s,24),potmat);pot.position.set(x,.16*s,z);scene.add(pot);
+   cyl(.19*s,.19*s,.025,mat(0x493323),x,.325*s,z);
+   for(let i=0;i<9;i++){let a=i*Math.PI*2/9,leaf=new THREE.Mesh(new THREE.SphereGeometry(.25*s,16,12),new THREE.MeshStandardMaterial({color:greenery[i%4],roughness:.75}));leaf.scale.set(.42,1.35,.2);leaf.position.set(x+Math.cos(a)*.22*s,.48*s+(i%3)*.12*s,z+Math.sin(a)*.22*s);leaf.rotation.z=-Math.cos(a)*.65;leaf.rotation.x=Math.sin(a)*.55;scene.add(leaf)}
+ }
+ plant(-3.45,.5,1.25);plant(3.35,2.85,1.4);plant(-3.45,2.7,.72);
+ // Cesto de roupa trançado no canto direito.
+ const basketMat=new THREE.MeshStandardMaterial({color:0xb9854e,roughness:.95});
+ const basket=new THREE.Mesh(new THREE.CylinderGeometry(.48,.42,.85,32,1,true),basketMat);basket.position.set(3.35,.44,2.95);scene.add(basket);
+ for(let i=0;i<24;i++){let a=i*Math.PI*2/24;let rod=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.82,6),mat(0x754b2c));rod.position.set(3.35+Math.cos(a)*.445,.44,2.95+Math.sin(a)*.445);scene.add(rod)}
+ for(let y=.13;y<.86;y+=.13){let ring=new THREE.Mesh(new THREE.TorusGeometry(.44,y*.015+.012,5,48),basketMat);ring.position.set(3.35,y,2.95);ring.rotation.x=Math.PI/2;scene.add(ring)}
+ const lid=new THREE.Mesh(new THREE.CylinderGeometry(.49,.49,.07,32),textured(0xc69a69,woodTex,.8));lid.position.set(3.35,.9,2.95);scene.add(lid);
+ // Tapete macio lilás com trama visível.
+ const rugTex=detailTexture('fabric');rugTex.repeat.set(2,2);
+ const rugMat=new THREE.MeshStandardMaterial({color:0xb477d0,map:rugTex,roughness:1,bumpMap:rugTex,bumpScale:.09});
+ box(2.65,.055,1.35,rugMat,.15,.015,1.65);
+ for(let i=0;i<25;i++){let x=-1.1+i*.105;box(.025,.035,.12,lilac,x,.015,2.32);box(.025,.035,.12,lilac,x,.015,.98)}
+ // Quadros decorativos com paisagem de fantasia.
+ box(.82,.72,.045,darkWood,3.45,2.42,-3.86);
+ box(.68,.58,.025,mat(0x57407d),3.45,2.42,-3.82);
+ const artColors=[0xf5bd67,0x8a5bc1,0x4c8bb1,0xffd58b];
+ for(let i=0;i<10;i++){let orb=new THREE.Mesh(new THREE.SphereGeometry(.09+(i%3)*.025,12,10),new THREE.MeshBasicMaterial({color:artColors[i%4]}));orb.position.set(3.18+(i%5)*.13,2.2+Math.floor(i/5)*.25,-3.79);scene.add(orb)}
+ // Porta-toalha e toalha roxa felpuda.
+ box(.9,.045,.045,bronze,3.35,1.85,3.78);
+ const purpleFabric=new THREE.MeshStandardMaterial({color:0x8b43b8,map:fabricTex,roughness:1,bumpMap:fabricTex,bumpScale:.08});
+ box(.68,.75,.06,purpleFabric,3.35,1.42,3.73);
+ // Ralo e pequenos brilhos decorativos no piso.
+ for(let i=0;i<8;i++){let glint=new THREE.Mesh(new THREE.SphereGeometry(.018,8,6),new THREE.MeshBasicMaterial({color:0xffffff}));glint.position.set(-1.4+i*.4,.015,3.05+(i%2)*.12);scene.add(glint)}
+
  const stainMat=()=>new THREE.MeshBasicMaterial({color:0x80664a,transparent:true,opacity:.9,depthWrite:false});
  function addStain(x,y,z,rx,ry,rot=0){let s=new THREE.Mesh(new THREE.CircleGeometry(1,24),stainMat());s.position.set(x,y,z);s.scale.set(rx,ry,1);s.rotation.z=rot;scene.add(s);stains.push({mesh:s,clean:0,needed:3})}
  addStain(2.6,1.02,-2.12,.22,.12,.4);addStain(2.35,.86,-2.12,.12,.07,-.3);
