@@ -107,6 +107,27 @@ function init(){
    for(let xx=-w/2+.5;xx<w/2;xx+=.5){let line=new THREE.Mesh(new THREE.BoxGeometry(.018,h,.17),grout);line.position.set(x+xx,y,z);line.rotation.y=rot;scene.add(line)}
  }
  wall(8,3.3,0,1.55,-4,0);wall(8,3.3,-4,1.55,0,Math.PI/2);wall(8,3.3,4,1.55,0,Math.PI/2,0xd5e6e8);
+
+ // Sapo verde animado pulando no centro do banheiro.
+ const frog=new THREE.Group();scene.add(frog);frog.position.set(0,0,0);
+ const frogSkin=new THREE.MeshPhysicalMaterial({color:0x55bd43,roughness:.34,clearcoat:.65,clearcoatRoughness:.22});
+ const frogLight=new THREE.MeshPhysicalMaterial({color:0x8cdb57,roughness:.4,clearcoat:.4});
+ const frogEye=new THREE.MeshPhysicalMaterial({color:0xf7f2d5,roughness:.18});
+ const frogPupil=new THREE.MeshStandardMaterial({color:0x17251b,roughness:.2});
+ const frogBody=new THREE.Mesh(new THREE.SphereGeometry(.34,32,24),frogSkin);frogBody.scale.set(1.15,.78,1.35);frogBody.position.y=.38;frogBody.castShadow=true;frog.add(frogBody);
+ const frogHead=new THREE.Mesh(new THREE.SphereGeometry(.29,32,24),frogLight);frogHead.scale.set(1.12,.9,1);frogHead.position.set(0,.62,-.28);frogHead.castShadow=true;frog.add(frogHead);
+ for(const side of [-1,1]){
+   const eye=new THREE.Mesh(new THREE.SphereGeometry(.105,20,16),frogEye);eye.position.set(side*.19,.84,-.43);frog.add(eye);
+   const pupil=new THREE.Mesh(new THREE.SphereGeometry(.052,16,12),frogPupil);pupil.position.set(side*.19,.85,-.515);frog.add(pupil);
+   const nostril=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),frogPupil);nostril.position.set(side*.07,.66,-.55);frog.add(nostril);
+   const thigh=new THREE.Mesh(new THREE.SphereGeometry(.18,20,16),frogSkin);thigh.scale.set(1,.72,1.3);thigh.position.set(side*.29,.22,.22);frog.add(thigh);
+   const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.24,4,10),frogLight);shin.rotation.x=Math.PI/2;shin.position.set(side*.35,.12,.48);frog.add(shin);
+   for(let toe=0;toe<3;toe++){const t=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),frogLight);t.scale.set(1,.7,1.5);t.position.set(side*(.28+toe*.07),.055,.61+Math.abs(1-toe)*.035);frog.add(t)}
+ }
+ const frontLegs=[];
+ for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.2,4,10),frogSkin);leg.position.set(side*.23,.24,-.42);leg.rotation.x=-.65;frog.add(leg);frontLegs.push(leg)}
+ frog.userData.jumpPhase=0;
+
  let glass=new THREE.Mesh(new THREE.BoxGeometry(1.8,2.25,.045),new THREE.MeshPhysicalMaterial({color:0xc8f5ff,transparent:true,opacity:.32,roughness:.08,metalness:.18,clearcoat:1,clearcoatRoughness:.05}));glass.position.set(-2.65,1.15,-2.7);scene.add(glass);
  let rail=new THREE.Mesh(new THREE.BoxGeometry(2,.06,.08),textured(0xb8c7cb,metalTex,.22,.82,.012));rail.position.set(-2.65,2.3,-2.7);scene.add(rail);
  let tray=new THREE.Mesh(new THREE.BoxGeometry(2.2,.22,2.3),textured(0xfafaf7,stoneTex,.25,.02,.018));tray.position.set(-2.65,.06,-2.8);tray.castShadow=true;scene.add(tray);
@@ -158,7 +179,9 @@ function clean(){
  updateHUD();
 }
 function spray(){if(!active)return;toast('💦 Produto aplicado! Agora esfregue a mancha.');handSwing=.18}
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);if(active){
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);
+ frog.userData.jumpPhase+=dt*3.2;const jump=(1-Math.cos(frog.userData.jumpPhase))*.5;frog.position.y=jump*.48;frog.rotation.y=Math.sin(frog.userData.jumpPhase*.5)*.18;frog.scale.y=1-jump*.12;frontLegs.forEach((leg,i)=>{leg.rotation.x=-.65+Math.sin(frog.userData.jumpPhase)*.5});
+ if(active){
  let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+move.y,side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x;
  let dir=new THREE.Vector3(side,0,-f);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
  camera.position.addScaledVector(dir,dt*3.1);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.65,3.65);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-3.65,3.65);
