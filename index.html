@@ -50,7 +50,8 @@ function init(){
  camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,4.5);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
  clock=new THREE.Clock();
- scene.add(new THREE.HemisphereLight(0xe8f7ff,0x52616b,2.15));\n let fill=new THREE.DirectionalLight(0xbceaff,.65);fill.position.set(4,4,3);scene.add(fill);
+ scene.add(new THREE.HemisphereLight(0xe8f7ff,0x52616b,2.15));
+ let fill=new THREE.DirectionalLight(0xbceaff,.65);fill.position.set(4,4,3);scene.add(fill);
  let sun=new THREE.DirectionalLight(0xfff4df,2.5);sun.position.set(-3,7,4);sun.castShadow=true;scene.add(sun);
  const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  // Texturas procedurais: cerâmica com rejunte e pequenas variações de superfície.
@@ -71,37 +72,67 @@ function init(){
  }
  const floorTex=tileTexture('#d9d8d1','#9da9a8',512,4);
  const wallTex=tileTexture('#e9f0ed','#aebfc0',512,4);
- const floor= new THREE.Mesh(new THREE.BoxGeometry(8,.18,8),new THREE.MeshStandardMaterial({color:0xffffff,map:floorTex,roughness:.27,metalness:.04}));floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
- function wall(w,h,x,y,z,rot=0,color=0xe7f0f1){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,.16),new THREE.MeshStandardMaterial({color,map:wallTex,roughness:.48,metalness:.015}));o.position.set(x,y,z);o.rotation.y=rot;o.receiveShadow=true;scene.add(o);
+ // Materiais detalhados para cada família de objetos do banheiro.
+ function detailTexture(kind){
+   const cv=document.createElement('canvas');cv.width=512;cv.height=512;const g=cv.getContext('2d');
+   if(kind==='wood'){
+     g.fillStyle='#8b674b';g.fillRect(0,0,512,512);
+     for(let y=0;y<512;y+=64){g.fillStyle=y%128?'#987456':'#79583f';g.fillRect(0,y,512,60);g.strokeStyle='rgba(42,24,13,.28)';g.lineWidth=2;g.beginPath();g.moveTo(0,y+58);g.lineTo(512,y+58);g.stroke();
+       for(let k=0;k<22;k++){let yy=y+(k*17%54);g.strokeStyle='rgba(48,28,16,.10)';g.lineWidth=1;g.beginPath();g.moveTo(0,yy);g.bezierCurveTo(120,yy-5,330,yy+6,512,yy-2);g.stroke()}
+     }
+   }else if(kind==='fabric'){
+     g.fillStyle='#4b9aa4';g.fillRect(0,0,512,512);
+     for(let y=0;y<512;y+=5)for(let x=0;x<512;x+=5){g.fillStyle=(x+y)%10?'rgba(255,255,255,.10)':'rgba(0,35,45,.13)';g.fillRect(x,y,3,3)}
+     for(let y=0;y<512;y+=64){g.strokeStyle='rgba(255,255,255,.10)';g.lineWidth=2;g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke()}
+   }else if(kind==='metal'){
+     g.fillStyle='#aab9bd';g.fillRect(0,0,512,512);
+     for(let y=0;y<512;y+=3){g.strokeStyle=y%9?'rgba(255,255,255,.12)':'rgba(35,55,60,.10)';g.beginPath();g.moveTo(0,y);g.lineTo(512,y);g.stroke()}
+   }else if(kind==='stone'){
+     g.fillStyle='#e7e6df';g.fillRect(0,0,512,512);
+     for(let i=0;i<24;i++){let y=i*23;g.strokeStyle='rgba(130,145,145,.12)';g.lineWidth=1+(i%3);g.beginPath();g.moveTo(0,y);g.bezierCurveTo(130,y-18,300,y+20,512,y-8);g.stroke()}
+     for(let i=0;i<1700;i++){let x=(i*73)%512,y=(i*137)%512;g.fillStyle='rgba(120,130,125,.08)';g.fillRect(x,y,2,2)}
+   }else{
+     g.fillStyle='#f7f8f5';g.fillRect(0,0,512,512);
+     for(let i=0;i<1100;i++){let x=(i*67)%512,y=(i*131)%512;g.fillStyle='rgba(160,180,180,.08)';g.fillRect(x,y,2,2)}
+     for(let i=0;i<9;i++){g.strokeStyle='rgba(150,190,195,.10)';g.lineWidth=2;g.beginPath();g.moveTo(0,i*71);g.bezierCurveTo(160,i*71-12,330,i*71+14,512,i*71-5);g.stroke()}
+   }
+   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;
+ }
+ const woodTex=detailTexture('wood'),fabricTex=detailTexture('fabric'),metalTex=detailTexture('metal'),stoneTex=detailTexture('stone'),porcelainTex=detailTexture('porcelain');
+ function textured(color,map,rough=.5,metal=0,bump=.025){return new THREE.MeshStandardMaterial({color,map,roughness:rough,metalness:metal,bumpMap:map,bumpScale:bump})}
+
+ const floor= new THREE.Mesh(new THREE.BoxGeometry(8,.18,8),new THREE.MeshPhysicalMaterial({color:0xffffff,map:floorTex,roughness:.22,metalness:.03,clearcoat:.65,clearcoatRoughness:.18,bumpMap:floorTex,bumpScale:.035}));floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+ function wall(w,h,x,y,z,rot=0,color=0xe7f0f1){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,.16),new THREE.MeshStandardMaterial({color,map:wallTex,roughness:.42,metalness:.01,bumpMap:wallTex,bumpScale:.018}));o.position.set(x,y,z);o.rotation.y=rot;o.receiveShadow=true;scene.add(o);
    let grout=mat(0xb8c8cb);for(let yy=-h/2+.5;yy<h/2;yy+=.5){let line=new THREE.Mesh(new THREE.BoxGeometry(w,.018,.17),grout);line.position.set(x,y+yy,z);line.rotation.y=rot;scene.add(line)}
    for(let xx=-w/2+.5;xx<w/2;xx+=.5){let line=new THREE.Mesh(new THREE.BoxGeometry(.018,h,.17),grout);line.position.set(x+xx,y,z);line.rotation.y=rot;scene.add(line)}
  }
  wall(8,3.3,0,1.55,-4,0);wall(8,3.3,-4,1.55,0,Math.PI/2);wall(8,3.3,4,1.55,0,Math.PI/2,0xd5e6e8);
  let glass=new THREE.Mesh(new THREE.BoxGeometry(1.8,2.25,.045),new THREE.MeshPhysicalMaterial({color:0xc8f5ff,transparent:true,opacity:.32,roughness:.08,metalness:.18,clearcoat:1,clearcoatRoughness:.05}));glass.position.set(-2.65,1.15,-2.7);scene.add(glass);
- let rail=new THREE.Mesh(new THREE.BoxGeometry(2,.06,.08),mat(0x9baeb4,.25,.7));rail.position.set(-2.65,2.3,-2.7);scene.add(rail);
- let tray=new THREE.Mesh(new THREE.BoxGeometry(2.2,.22,2.3),mat(0xf7f8f4));tray.position.set(-2.65,.06,-2.8);tray.castShadow=true;scene.add(tray);
- let base=new THREE.Mesh(new THREE.CylinderGeometry(.38,.43,.65,32),mat(0xf8f8f5));base.position.set(2.6,.34,-2.7);base.castShadow=true;scene.add(base);
- let bowl=new THREE.Mesh(new THREE.SphereGeometry(.48,48,32),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.16,metalness:.02,clearcoat:1,clearcoatRoughness:.08}));bowl.scale.set(1,.52,1.12);bowl.position.set(2.6,.68,-2.65);scene.add(bowl);
- let seat=new THREE.Mesh(new THREE.TorusGeometry(.37,.055,12,40),mat(0x333b3e));seat.rotation.x=Math.PI/2;seat.position.set(2.6,.88,-2.65);scene.add(seat);
- let tank=new THREE.Mesh(new THREE.BoxGeometry(.85,1,.3),mat(0xffffff));tank.position.set(2.6,1.2,-3.45);scene.add(tank);
- let cabinet=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,.65),mat(0x8b684d));cabinet.position.set(-2.7,.48,1.4);cabinet.castShadow=true;scene.add(cabinet);
- let basin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.16,.8),new THREE.MeshPhysicalMaterial({color:0xffffff,roughness:.14,clearcoat:1,clearcoatRoughness:.08}));basin.position.set(-2.7,.95,1.4);scene.add(basin);
- let mirror=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.35,.06),new THREE.MeshPhysicalMaterial({color:0xb8e6ed,roughness:.06,metalness:.85,clearcoat:1}));mirror.position.set(-2.7,1.95,1.12);scene.add(mirror);
- let tap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.35,24),new THREE.MeshPhysicalMaterial({color:0xdce8eb,roughness:.12,metalness:.92,clearcoat:1}));tap.position.set(-2.7,1.18,1.08);scene.add(tap);
- let bar=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.1,16),mat(0xb7c5c8,.2,.8));bar.rotation.z=Math.PI/2;bar.position.set(3.8,1.5,.5);scene.add(bar);
- let towel=new THREE.Mesh(new THREE.BoxGeometry(.75,.85,.06),mat(0x4b9aa4));towel.position.set(3.8,1.05,.53);scene.add(towel);
- let lamp=new THREE.Mesh(new THREE.BoxGeometry(1.2,.08,.5),mat(0xffffff));lamp.position.set(0,3.1,-1);scene.add(lamp);
+ let rail=new THREE.Mesh(new THREE.BoxGeometry(2,.06,.08),textured(0xb8c7cb,metalTex,.22,.82,.012));rail.position.set(-2.65,2.3,-2.7);scene.add(rail);
+ let tray=new THREE.Mesh(new THREE.BoxGeometry(2.2,.22,2.3),textured(0xfafaf7,stoneTex,.25,.02,.018));tray.position.set(-2.65,.06,-2.8);tray.castShadow=true;scene.add(tray);
+ let base=new THREE.Mesh(new THREE.CylinderGeometry(.38,.43,.65,32),new THREE.MeshPhysicalMaterial({color:0xffffff,map:porcelainTex,roughness:.2,clearcoat:1,clearcoatRoughness:.08,bumpMap:porcelainTex,bumpScale:.012}));base.position.set(2.6,.34,-2.7);base.castShadow=true;scene.add(base);
+ let bowl=new THREE.Mesh(new THREE.SphereGeometry(.48,48,32),new THREE.MeshPhysicalMaterial({color:0xffffff,map:porcelainTex,roughness:.13,metalness:.01,clearcoat:1,clearcoatRoughness:.06,bumpMap:porcelainTex,bumpScale:.008}));bowl.scale.set(1,.52,1.12);bowl.position.set(2.6,.68,-2.65);scene.add(bowl);
+ let seat=new THREE.Mesh(new THREE.TorusGeometry(.37,.055,12,40),textured(0x333b3e,porcelainTex,.3,.05,.008));seat.rotation.x=Math.PI/2;seat.position.set(2.6,.88,-2.65);scene.add(seat);
+ let tank=new THREE.Mesh(new THREE.BoxGeometry(.85,1,.3),new THREE.MeshPhysicalMaterial({color:0xffffff,map:porcelainTex,roughness:.18,clearcoat:1,bumpMap:porcelainTex,bumpScale:.01}));tank.position.set(2.6,1.2,-3.45);scene.add(tank);
+ let cabinet=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,.65),textured(0xffffff,woodTex,.48,.02,.05));cabinet.position.set(-2.7,.48,1.4);cabinet.castShadow=true;scene.add(cabinet);
+ let basin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.16,.8),new THREE.MeshPhysicalMaterial({color:0xffffff,map:porcelainTex,roughness:.12,clearcoat:1,clearcoatRoughness:.06,bumpMap:porcelainTex,bumpScale:.008}));basin.position.set(-2.7,.95,1.4);scene.add(basin);
+ let mirror=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.35,.06),new THREE.MeshPhysicalMaterial({color:0xffffff,map:metalTex,roughness:.055,metalness:.9,clearcoat:1}));mirror.position.set(-2.7,1.95,1.12);scene.add(mirror);
+ let tap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.35,24),new THREE.MeshPhysicalMaterial({color:0xffffff,map:metalTex,roughness:.12,metalness:.92,clearcoat:1}));tap.position.set(-2.7,1.18,1.08);scene.add(tap);
+ let bar=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.1,16),textured(0xdce6e8,metalTex,.16,.9,.008));bar.rotation.z=Math.PI/2;bar.position.set(3.8,1.5,.5);scene.add(bar);
+ let towel=new THREE.Mesh(new THREE.BoxGeometry(.75,.85,.06),new THREE.MeshStandardMaterial({color:0xffffff,map:fabricTex,roughness:.92,bumpMap:fabricTex,bumpScale:.055}));towel.position.set(3.8,1.05,.53);scene.add(towel);
+ let lamp=new THREE.Mesh(new THREE.BoxGeometry(1.2,.08,.5),new THREE.MeshPhysicalMaterial({color:0xffffff,map:porcelainTex,roughness:.2,clearcoat:.8}));lamp.position.set(0,3.1,-1);scene.add(lamp);
   // Detalhes de acabamento: puxadores, frascos, ralo e rodapé.
- function addBox(w,h,d,color,x,y,z,rough=.5,metal=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color,rough,metal));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+ function addBox(w,h,d,color,x,y,z,rough=.5,metal=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,map:color===0xf7faf8?porcelainTex:stoneTex,roughness:rough,metalness:metal,bumpMap:stoneTex,bumpScale:.012}));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
  addBox(.12,.055,.055,0xd9e2e5,-2.7,.5,1.055,.18,.8);addBox(.12,.055,.055,0xd9e2e5,-2.35,.5,1.055,.18,.8);
- const bottleMat=new THREE.MeshPhysicalMaterial({color:0x25a9a0,roughness:.22,clearcoat:1});
+ const bottleMat=new THREE.MeshPhysicalMaterial({color:0x25a9a0,map:porcelainTex,roughness:.18,clearcoat:1});
  let bottle=new THREE.Mesh(new THREE.CylinderGeometry(.10,.12,.32,24),bottleMat);bottle.position.set(-3.25,1.18,1.42);bottle.castShadow=true;scene.add(bottle);
- let pump=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.06),mat(0xf3f6f5,.25,.1));pump.position.set(-3.25,1.38,1.42);scene.add(pump);
- let drain=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.018,32),new THREE.MeshStandardMaterial({color:0x849398,metalness:.85,roughness:.22}));drain.position.set(.65,-.018,2.55);scene.add(drain);
- for(let i=0;i<5;i++){let slot=new THREE.Mesh(new THREE.BoxGeometry(.018,.006,.19),mat(0x36464b,.35,.7));slot.position.set(.65,-.006,2.48+i*.035);scene.add(slot)}
- const trimMat=mat(0xf7faf8,.35,.12);
+ let pump=new THREE.Mesh(new THREE.BoxGeometry(.12,.07,.06),textured(0xf3f6f5,porcelainTex,.25,.1,.006));pump.position.set(-3.25,1.38,1.42);scene.add(pump);
+ let drain=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.018,32),new THREE.MeshStandardMaterial({color:0xffffff,map:metalTex,metalness:.88,roughness:.2}));drain.position.set(.65,-.018,2.55);scene.add(drain);
+ for(let i=0;i<5;i++){let slot=new THREE.Mesh(new THREE.BoxGeometry(.018,.006,.19),textured(0x36464b,metalTex,.3,.7,.005));slot.position.set(.65,-.006,2.48+i*.035);scene.add(slot)}
+ const trimMat=textured(0xf7faf8,porcelainTex,.3,.12,.008);
  for(const [x,z,w,d] of [[0,-3.91,7.8,.08],[0,3.91,7.8,.08],[-3.91,0,.08,7.8],[3.91,0,.08,7.8]]){let trim=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),trimMat);trim.position.set(x,.02,z);scene.add(trim)}
- \n const stainMat=()=>new THREE.MeshBasicMaterial({color:0x80664a,transparent:true,opacity:.9,depthWrite:false});
+ 
+ const stainMat=()=>new THREE.MeshBasicMaterial({color:0x80664a,transparent:true,opacity:.9,depthWrite:false});
  function addStain(x,y,z,rx,ry,rot=0){let s=new THREE.Mesh(new THREE.CircleGeometry(1,24),stainMat());s.position.set(x,y,z);s.scale.set(rx,ry,1);s.rotation.z=rot;scene.add(s);stains.push({mesh:s,clean:0,needed:3})}
  addStain(2.6,1.02,-2.12,.22,.12,.4);addStain(2.35,.86,-2.12,.12,.07,-.3);
  addStain(-2.7,1.05,1.0,.25,.09,.1);addStain(-2.35,1.04,1.0,.13,.07,-.4);
@@ -109,8 +140,8 @@ function init(){
  addStain(1.1,.012,1.2,.28,.16,.2);addStain(1.8,.012,-.4,.22,.12,-.4);
  addStain(2.8,1.45,-3.55,.23,.1,.1);
  handGroup=new THREE.Group();camera.add(handGroup);scene.add(camera);
- let arm=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.65),mat(0xd9a078));arm.position.set(.42,-.38,-.48);handGroup.add(arm);
- hand=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.25),mat(0x42b9a2));hand.position.set(.42,-.33,-.78);handGroup.add(hand);
+ let arm=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.65),textured(0xd9a078,fabricTex,.85,0,.02));arm.position.set(.42,-.38,-.48);handGroup.add(arm);
+ hand=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.25),textured(0x42b9a2,fabricTex,.9,0,.025));hand.position.set(.42,-.33,-.78);handGroup.add(hand);
  camera.rotation.order='YXZ';
  animate();
 }
