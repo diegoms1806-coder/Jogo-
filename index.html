@@ -48,11 +48,11 @@ const toast=(s)=>{let t=document.getElementById('toast');t.textContent=s;t.style
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4d0);scene.fog=new THREE.Fog(0x9cc4d0,9,24);
  camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,4.5);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+ const compactDevice=innerWidth<800||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);renderer=new THREE.WebGLRenderer({antialias:!compactDevice,alpha:false,powerPreference:'default',stencil:false,depth:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,compactDevice?1.2:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!compactDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
  clock=new THREE.Clock();
  scene.add(new THREE.HemisphereLight(0xe8f7ff,0x52616b,2.15));
  let fill=new THREE.DirectionalLight(0xbceaff,.65);fill.position.set(4,4,3);scene.add(fill);
- let sun=new THREE.DirectionalLight(0xfff4df,2.5);sun.position.set(-3,7,4);sun.castShadow=true;scene.add(sun);
+ let sun=new THREE.DirectionalLight(0xfff4df,2.5);sun.position.set(-3,7,4);sun.castShadow=!compactDevice;scene.add(sun);
  const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
  // Texturas procedurais: cerâmica com rejunte e pequenas variações de superfície.
  function tileTexture(base, grout, size=512, tiles=4){
@@ -68,7 +68,7 @@ function init(){
      for(let k=0;k<18;k++){let px=x*cell+((k*37+x*19)%Math.max(1,cell-8))+4,py=y*cell+((k*23+y*11)%Math.max(1,cell-8))+4;ctx.fillRect(px,py,1+v*.04,1)}
      ctx.globalAlpha=1;
    }
-   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=8;return tex;
+   const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return tex;
  }
  const floorTex=tileTexture('#8750b5','#4d286f',512,4);
  const wallTex=tileTexture('#e9f0ed','#aebfc0',512,4);
@@ -96,7 +96,7 @@ function init(){
      for(let i=0;i<1100;i++){let x=(i*67)%512,y=(i*131)%512;g.fillStyle='rgba(160,180,180,.08)';g.fillRect(x,y,2,2)}
      for(let i=0;i<9;i++){g.strokeStyle='rgba(150,190,195,.10)';g.lineWidth=2;g.beginPath();g.moveTo(0,i*71);g.bezierCurveTo(160,i*71-12,330,i*71+14,512,i*71-5);g.stroke()}
    }
-   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;
+   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;
  }
  const woodTex=detailTexture('wood'),fabricTex=detailTexture('fabric'),metalTex=detailTexture('metal'),stoneTex=detailTexture('stone'),porcelainTex=detailTexture('porcelain');
  function textured(color,map,rough=.5,metal=0,bump=.025){return new THREE.MeshStandardMaterial({color,map,roughness:rough,metalness:metal,bumpMap:map,bumpScale:bump})}
@@ -251,7 +251,7 @@ function clean(){
  updateHUD();
 }
 function spray(){if(!active)return;toast('💦 Produto aplicado! Agora esfregue a mancha.');handSwing=.18}
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);
+let animationFrame=0;function animate(){animationFrame=requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);
  frog.userData.jumpPhase+=dt*3.2;const jump=(1-Math.cos(frog.userData.jumpPhase))*.5;frog.position.y=jump*.48;frog.rotation.y=Math.sin(frog.userData.jumpPhase*.5)*.18;frog.scale.y=1-jump*.12;frontLegs.forEach((leg,i)=>{leg.rotation.x=-.65+Math.sin(frog.userData.jumpPhase)*.5});
  if(active){
  let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+move.y,side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x;
@@ -274,7 +274,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('#controls')||e.
 let touchId=null,tx=0,ty=0;document.addEventListener('touchstart',e=>{for(let t of e.changedTouches){if(t.clientY<innerHeight*.72&&t.clientX>innerWidth*.35&&!e.target.closest('#controls')){touchId=t.identifier;tx=t.clientX;ty=t.clientY}}},{passive:true});
 document.addEventListener('touchmove',e=>{for(let t of e.changedTouches)if(t.identifier===touchId&&active){yaw-=(t.clientX-tx)*.006;pitch=THREE.MathUtils.clamp(pitch-(t.clientY-ty)*.005,-1.1,1.1);tx=t.clientX;ty=t.clientY}},{passive:true});
 document.addEventListener('touchend',e=>{for(let t of e.changedTouches)if(t.identifier===touchId)touchId=null});
-addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const compact=innerWidth<800||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,compact?1.2:1.5));renderer.setSize(innerWidth,innerHeight)});
 })();
 </script>
 </body></html>
