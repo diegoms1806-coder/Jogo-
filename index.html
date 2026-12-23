@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Banheiro Brilhando — Jogo 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:system-ui,Arial;color:#fff}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.panel{background:#07131dcc;border:1px solid #ffffff30;border-radius:14px;padding:10px 13px;backdrop-filter:blur(8px);font-size:13px;box-shadow:0 5px 20px #0005}
+#progress{width:min(220px,45vw);height:9px;background:#ffffff25;border-radius:9px;margin-top:6px;overflow:hidden}#bar{height:100%;width:0;background:#55e6a5;transition:width .2s}
+#hint{position:fixed;top:82px;left:50%;transform:translateX(-50%);text-align:center;max-width:90%;font-size:13px;background:#07131dcc;padding:8px 12px;border-radius:10px;pointer-events:none}
+#center{position:fixed;left:50%;top:50%;width:10px;height:10px;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;box-shadow:0 0 5px #000;pointer-events:none}
+#controls{position:fixed;bottom:16px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#pad{width:132px;height:132px;border-radius:50%;background:#07131d88;border:2px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:54px;height:54px;left:37px;top:37px;border-radius:50%;background:#ffffffaa;border:2px solid white}
+.actions{display:flex;gap:10px;pointer-events:auto}
+button{border:1px solid #ffffff70;background:#07131ddd;color:white;border-radius:16px;padding:14px 15px;font-weight:700;font-size:13px;min-width:76px;box-shadow:0 5px 15px #0005;touch-action:none}
+button:active{transform:scale(.96);background:#17634d}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#07131dcc,#07131df2);z-index:5}
+.card{max-width:420px;margin:20px;text-align:center;background:#122431;border:1px solid #ffffff30;border-radius:22px;padding:25px;box-shadow:0 15px 50px #0008}
+h1{margin:0 0 8px;font-size:27px}p{color:#d2e0e8;line-height:1.45;font-size:14px}
+#start button{background:#16a36b;border:0;padding:15px 28px;font-size:16px}
+#toast{position:fixed;bottom:170px;left:50%;transform:translateX(-50%);background:#07131ddd;border-radius:12px;padding:9px 14px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+@media(min-width:800px){#controls{opacity:.75}#pad{width:115px;height:115px}#nub{left:30px;top:30px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div class="panel"><b>🧽 BANHEIRO BRILHANDO</b><div id="progress"><div id="bar"></div></div><span id="pct">Limpeza: 0%</span></div>
+ <div class="panel" style="text-align:right">Pontos: <b id="score">0</b><br><span id="task">Limpe as manchas!</span></div>
+</div>
+<div id="hint">Ande pelo banheiro e mire nas manchas para limpar.</div><div id="center"></div>
+<div id="controls">
+ <div id="pad"><div id="nub"></div></div>
+ <div class="actions"><button id="spray">💦<br>SPRAY</button><button id="scrub">🧽<br>ESFREGAR</button></div>
+</div>
+<div id="toast"></div>
+<div id="start"><div class="card"><h1>🧼 Banheiro Brilhando 3D</h1><p>Seu desafio é deixar o banheiro impecável! Caminhe, olhe ao redor, borrife produto e esfregue as manchas. No computador use <b>WASD</b> para andar, mouse para olhar e clique para limpar. No celular use o controle na tela e os botões.</p><button id="play">COMEÇAR A LIMPEZA</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+const root=document.getElementById('game'); let scene,camera,renderer,clock;
+let stains=[],score=0,cleaned=0,active=false,keys={},yaw=0,pitch=0,move={x:0,y:0},lookTouch=null,hand,handGroup,handSwing=0;
+const toast=(s)=>{let t=document.getElementById('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1300)};
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4d0);scene.fog=new THREE.Fog(0x9cc4d0,9,24);
+ camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,4.5);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+ clock=new THREE.Clock();
+ scene.add(new THREE.HemisphereLight(0xe8f7ff,0x52616b,2));
+ let sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-3,7,4);sun.castShadow=true;scene.add(sun);
+ const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const floor= new THREE.Mesh(new THREE.BoxGeometry(8,.18,8),mat(0xd8d5cc));floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+ function wall(w,h,x,y,z,rot=0,color=0xe7f0f1){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,.16),mat(color));o.position.set(x,y,z);o.rotation.y=rot;o.receiveShadow=true;scene.add(o);
+   let grout=mat(0xb8c8cb);for(let yy=-h/2+.5;yy<h/2;yy+=.5){let line=new THREE.Mesh(new THREE.BoxGeometry(w,.018,.17),grout);line.position.set(x,y+yy,z);line.rotation.y=rot;scene.add(line)}
+   for(let xx=-w/2+.5;xx<w/2;xx+=.5){let line=new THREE.Mesh(new THREE.BoxGeometry(.018,h,.17),grout);line.position.set(x+xx,y,z);line.rotation.y=rot;scene.add(line)}
+ }
+ wall(8,3.3,0,1.55,-4,0);wall(8,3.3,-4,1.55,0,Math.PI/2);wall(8,3.3,4,1.55,0,Math.PI/2,0xd5e6e8);
+ let glass=new THREE.Mesh(new THREE.BoxGeometry(1.8,2.25,.045),new THREE.MeshPhysicalMaterial({color:0xbfe7ee,transparent:true,opacity:.28,roughness:.1,metalness:.1}));glass.position.set(-2.65,1.15,-2.7);scene.add(glass);
+ let rail=new THREE.Mesh(new THREE.BoxGeometry(2,.06,.08),mat(0x9baeb4,.25,.7));rail.position.set(-2.65,2.3,-2.7);scene.add(rail);
+ let tray=new THREE.Mesh(new THREE.BoxGeometry(2.2,.22,2.3),mat(0xf7f8f4));tray.position.set(-2.65,.06,-2.8);tray.castShadow=true;scene.add(tray);
+ let base=new THREE.Mesh(new THREE.CylinderGeometry(.38,.43,.65,32),mat(0xf8f8f5));base.position.set(2.6,.34,-2.7);base.castShadow=true;scene.add(base);
+ let bowl=new THREE.Mesh(new THREE.SphereGeometry(.48,32,20),mat(0xffffff));bowl.scale.set(1,.52,1.12);bowl.position.set(2.6,.68,-2.65);scene.add(bowl);
+ let seat=new THREE.Mesh(new THREE.TorusGeometry(.37,.055,12,40),mat(0x333b3e));seat.rotation.x=Math.PI/2;seat.position.set(2.6,.88,-2.65);scene.add(seat);
+ let tank=new THREE.Mesh(new THREE.BoxGeometry(.85,1,.3),mat(0xffffff));tank.position.set(2.6,1.2,-3.45);scene.add(tank);
+ let cabinet=new THREE.Mesh(new THREE.BoxGeometry(1.5,.8,.65),mat(0x8b684d));cabinet.position.set(-2.7,.48,1.4);cabinet.castShadow=true;scene.add(cabinet);
+ let basin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.16,.8),mat(0xfafafa));basin.position.set(-2.7,.95,1.4);scene.add(basin);
+ let mirror=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.35,.06),mat(0x9acbd3,.12,.8));mirror.position.set(-2.7,1.95,1.12);scene.add(mirror);
+ let tap=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.35,16),mat(0xb6c2c5,.2,.8));tap.position.set(-2.7,1.18,1.08);scene.add(tap);
+ let bar=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.1,16),mat(0xb7c5c8,.2,.8));bar.rotation.z=Math.PI/2;bar.position.set(3.8,1.5,.5);scene.add(bar);
+ let towel=new THREE.Mesh(new THREE.BoxGeometry(.75,.85,.06),mat(0x4b9aa4));towel.position.set(3.8,1.05,.53);scene.add(towel);
+ let lamp=new THREE.Mesh(new THREE.BoxGeometry(1.2,.08,.5),mat(0xffffff));lamp.position.set(0,3.1,-1);scene.add(lamp);
+ const stainMat=()=>new THREE.MeshBasicMaterial({color:0x80664a,transparent:true,opacity:.9,depthWrite:false});
+ function addStain(x,y,z,rx,ry,rot=0){let s=new THREE.Mesh(new THREE.CircleGeometry(1,24),stainMat());s.position.set(x,y,z);s.scale.set(rx,ry,1);s.rotation.z=rot;scene.add(s);stains.push({mesh:s,clean:0,needed:3})}
+ addStain(2.6,1.02,-2.12,.22,.12,.4);addStain(2.35,.86,-2.12,.12,.07,-.3);
+ addStain(-2.7,1.05,1.0,.25,.09,.1);addStain(-2.35,1.04,1.0,.13,.07,-.4);
+ addStain(-2.65,.19,-1.63,.25,.13,.2);addStain(-2.1,.19,-2.2,.17,.1,-.5);
+ addStain(1.1,.012,1.2,.28,.16,.2);addStain(1.8,.012,-.4,.22,.12,-.4);
+ addStain(2.8,1.45,-3.55,.23,.1,.1);
+ handGroup=new THREE.Group();camera.add(handGroup);scene.add(camera);
+ let arm=new THREE.Mesh(new THREE.BoxGeometry(.16,.16,.65),mat(0xd9a078));arm.position.set(.42,-.38,-.48);handGroup.add(arm);
+ hand=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.25),mat(0x42b9a2));hand.position.set(.42,-.33,-.78);handGroup.add(hand);
+ camera.rotation.order='YXZ';
+ animate();
+}
+function updateHUD(){let p=Math.round(cleaned/stains.length*100);document.getElementById('bar').style.width=p+'%';document.getElementById('pct').textContent='Limpeza: '+p+'%';document.getElementById('score').textContent=score;if(p===100){document.getElementById('task').textContent='Banheiro impecável!';toast('🏆 Parabéns! Banheiro brilhando!')}}
+function clean(){
+ if(!active)return;handSwing=.32;
+ let ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);
+ let hits=ray.intersectObjects(stains.map(s=>s.mesh));
+ if(!hits.length){toast('Mire em uma mancha para limpar');return}
+ let stain=stains.find(s=>s.mesh===hits[0].object);if(stain.clean>=stain.needed)return;
+ stain.clean++;score+=10;
+ stain.mesh.material.opacity=Math.max(.08,.9-stain.clean*.28);stain.mesh.scale.multiplyScalar(.78);
+ if(stain.clean>=stain.needed){stain.mesh.visible=false;cleaned++;score+=20;toast('✨ Mancha removida!')}else toast('Esfregue mais um pouco!');
+ updateHUD();
+}
+function spray(){if(!active)return;toast('💦 Produto aplicado! Agora esfregue a mancha.');handSwing=.18}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);if(active){
+ let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+move.y,side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x;
+ let dir=new THREE.Vector3(side,0,-f);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ camera.position.addScaledVector(dir,dt*3.1);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.65,3.65);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-3.65,3.65);
+ camera.position.y=1.65+Math.sin(performance.now()*.008)*.018*(dir.length()>0?1:0);
+ handSwing=Math.max(0,handSwing-dt*1.8);handGroup.position.y=Math.sin(performance.now()*.02)*.015;hand.rotation.z=Math.sin(handSwing*12)*.35;
+ camera.rotation.y=yaw;camera.rotation.x=pitch;
+ }renderer.render(scene,camera)}
+function start(){document.getElementById('start').style.display='none';active=true;toast('Comece pelo vaso, pia e chão!')}
+document.getElementById('play').onclick=()=>{if(!scene)init();start()};
+document.getElementById('scrub').addEventListener('pointerdown',e=>{e.preventDefault();clean()});
+document.getElementById('spray').addEventListener('pointerdown',e=>{e.preventDefault();spray()});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')clean()});document.addEventListener('keyup',e=>keys[e.code]=false);
+let pad=document.getElementById('pad'),nub=document.getElementById('nub');
+function padMove(e){let r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=42,len=Math.hypot(dx,dy);if(len>max){dx*=max/len;dy*=max/len}nub.style.transform=`translate(${dx}px,${dy}px)`;move.x=dx/max;move.y=-dy/max}
+pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(e.buttons)padMove(e)});function resetPad(){nub.style.transform='';move={x:0,y:0}}pad.addEventListener('pointerup',resetPad);pad.addEventListener('pointercancel',resetPad);
+let dragging=false,lastX=0,lastY=0;
+document.addEventListener('pointerdown',e=>{if(e.target.closest('#controls')||e.target.closest('#start'))return;if(e.pointerType==='mouse'){dragging=true;lastX=e.clientX;lastY=e.clientY}});document.addEventListener('pointerup',()=>dragging=false);document.addEventListener('pointermove',e=>{if(dragging&&active){yaw-=(e.clientX-lastX)*.005;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lastY)*.004,-1.1,1.1);lastX=e.clientX;lastY=e.clientY}});
+let touchId=null,tx=0,ty=0;document.addEventListener('touchstart',e=>{for(let t of e.changedTouches){if(t.clientY<innerHeight*.72&&t.clientX>innerWidth*.35&&!e.target.closest('#controls')){touchId=t.identifier;tx=t.clientX;ty=t.clientY}}},{passive:true});
+document.addEventListener('touchmove',e=>{for(let t of e.changedTouches)if(t.identifier===touchId&&active){yaw-=(t.clientX-tx)*.006;pitch=THREE.MathUtils.clamp(pitch-(t.clientY-ty)*.005,-1.1,1.1);tx=t.clientX;ty=t.clientY}},{passive:true});
+document.addEventListener('touchend',e=>{for(let t of e.changedTouches)if(t.identifier===touchId)touchId=null});
+addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body></html>
