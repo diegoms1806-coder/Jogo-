@@ -54,6 +54,7 @@ h1{margin:0 0 8px;font-size:27px}p{color:#d2e0e8;line-height:1.45;font-size:14px
 (() => {
 const root=document.getElementById('game'); let scene,camera,renderer,clock;
 let stains=[],score=0,cleaned=0,active=false,keys={},yaw=0,pitch=0,move={x:0,y:0},lookTouch=null,hand,handGroup,handSwing=0;
+let frog,frontLegs=[];
 const toast=(s)=>{let t=document.getElementById('toast');t.textContent=s;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1300)};
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4d0);scene.fog=new THREE.Fog(0x9cc4d0,9,24);
@@ -119,7 +120,7 @@ function init(){
  wall(8,3.3,0,1.55,-4,0);wall(8,3.3,-4,1.55,0,Math.PI/2);wall(8,3.3,4,1.55,0,Math.PI/2,0xd5e6e8);
 
  // Sapo verde animado pulando no centro do banheiro.
- const frog=new THREE.Group();scene.add(frog);frog.position.set(0,0,0);
+ frog=new THREE.Group();scene.add(frog);frog.position.set(0,0,0);
  const frogSkin=new THREE.MeshPhysicalMaterial({color:0x55bd43,roughness:.34,clearcoat:.65,clearcoatRoughness:.22});
  const frogLight=new THREE.MeshPhysicalMaterial({color:0x8cdb57,roughness:.4,clearcoat:.4});
  const frogEye=new THREE.MeshPhysicalMaterial({color:0xf7f2d5,roughness:.18});
@@ -134,7 +135,7 @@ function init(){
    const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.24,4,10),frogLight);shin.rotation.x=Math.PI/2;shin.position.set(side*.35,.12,.48);frog.add(shin);
    for(let toe=0;toe<3;toe++){const t=new THREE.Mesh(new THREE.SphereGeometry(.045,12,8),frogLight);t.scale.set(1,.7,1.5);t.position.set(side*(.28+toe*.07),.055,.61+Math.abs(1-toe)*.035);frog.add(t)}
  }
- const frontLegs=[];
+ frontLegs=[];
  for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.055,.2,4,10),frogSkin);leg.position.set(side*.23,.24,-.42);leg.rotation.x=-.65;frog.add(leg);frontLegs.push(leg)}
  frog.userData.jumpPhase=0;
 
