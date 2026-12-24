@@ -39,7 +39,17 @@ h1{margin:0 0 8px;font-size:27px}p{color:#d2e0e8;line-height:1.45;font-size:14px
 </div>
 <div id="toast"></div>
 <div id="start"><div class="card"><h1>🧼 Banheiro Brilhando 3D</h1><p>Seu desafio é deixar o banheiro impecável! Caminhe, olhe ao redor, borrife produto e esfregue as manchas. No computador use <b>WASD</b> para andar, mouse para olhar e clique para limpar. No celular use o controle na tela e os botões.</p><button id="play">COMEÇAR A LIMPEZA</button></div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(function loadThree(){
+ const sources=['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js','https://unpkg.com/three@0.160.0/build/three.min.js'];
+ let index=0;
+ function next(){
+  if(index>=sources.length){document.getElementById('play').disabled=true;document.getElementById('play').textContent='ERRO AO CARREGAR 3D';document.querySelector('#start p').textContent='Não foi possível carregar o motor 3D. Verifique sua conexão com a internet e recarregue a página.';return}
+  const script=document.createElement('script');script.src=sources[index++];script.onload=()=>{window.THREE_READY=true};script.onerror=next;document.head.appendChild(script);
+ }
+ next();
+})();
+</script>
 <script>
 (() => {
 const root=document.getElementById('game'); let scene,camera,renderer,clock;
@@ -48,7 +58,7 @@ const toast=(s)=>{let t=document.getElementById('toast');t.textContent=s;t.style
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color(0x9cc4d0);scene.fog=new THREE.Fog(0x9cc4d0,9,24);
  camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,4.5);
- const compactDevice=innerWidth<800||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);renderer=new THREE.WebGLRenderer({antialias:!compactDevice,alpha:false,powerPreference:'default',stencil:false,depth:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,compactDevice?1.2:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!compactDevice;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+ const compactDevice=innerWidth<800||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=6);renderer=new THREE.WebGLRenderer({antialias:!compactDevice,alpha:false,powerPreference:'default',stencil:false,depth:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,compactDevice?1:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
  clock=new THREE.Clock();
  scene.add(new THREE.HemisphereLight(0xe8f7ff,0x52616b,2.15));
  let fill=new THREE.DirectionalLight(0xbceaff,.65);fill.position.set(4,4,3);scene.add(fill);
@@ -262,7 +272,7 @@ let animationFrame=0;function animate(){animationFrame=requestAnimationFrame(ani
  camera.rotation.y=yaw;camera.rotation.x=pitch;
  }renderer.render(scene,camera)}
 function start(){document.getElementById('start').style.display='none';active=true;toast('Comece pelo vaso, pia e chão!')}
-document.getElementById('play').onclick=()=>{if(!scene)init();start()};
+document.getElementById('play').onclick=()=>{if(!window.THREE){toast('Carregando motor 3D...');return}try{if(!scene)init();start()}catch(err){console.error('Falha ao iniciar o jogo:',err);document.querySelector('#start p').textContent='Seu navegador não conseguiu iniciar o 3D. Atualize o navegador e tente novamente.';document.getElementById('start').style.display='grid';document.getElementById('play').textContent='TENTAR NOVAMENTE';}};
 document.getElementById('scrub').addEventListener('pointerdown',e=>{e.preventDefault();clean()});
 document.getElementById('spray').addEventListener('pointerdown',e=>{e.preventDefault();spray()});
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')clean()});document.addEventListener('keyup',e=>keys[e.code]=false);
@@ -274,7 +284,7 @@ document.addEventListener('pointerdown',e=>{if(e.target.closest('#controls')||e.
 let touchId=null,tx=0,ty=0;document.addEventListener('touchstart',e=>{for(let t of e.changedTouches){if(t.clientY<innerHeight*.72&&t.clientX>innerWidth*.35&&!e.target.closest('#controls')){touchId=t.identifier;tx=t.clientX;ty=t.clientY}}},{passive:true});
 document.addEventListener('touchmove',e=>{for(let t of e.changedTouches)if(t.identifier===touchId&&active){yaw-=(t.clientX-tx)*.006;pitch=THREE.MathUtils.clamp(pitch-(t.clientY-ty)*.005,-1.1,1.1);tx=t.clientX;ty=t.clientY}},{passive:true});
 document.addEventListener('touchend',e=>{for(let t of e.changedTouches)if(t.identifier===touchId)touchId=null});
-addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const compact=innerWidth<800||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,compact?1.2:1.5));renderer.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();const compact=innerWidth<800||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,compact?1:1.35));renderer.setSize(innerWidth,innerHeight)});
 })();
 </script>
 </body></html>
