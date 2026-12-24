@@ -1,0 +1,65 @@
+name: Auditor do jogo 3D
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  browser-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Preparar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar Playwright
+        run: |
+          npm init -y
+          npm install playwright
+          npx playwright install --with-deps chromium
+      - name: Testar abertura e funcionamento
+        id: audit
+        continue-on-error: true
+        run: |
+          node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({headless:true,args:['--use-gl=swiftshader','--enable-webgl']});
+            const page = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+            const errors = [];
+            page.on('pageerror', e => errors.push(e.message));
+            page.on('console', m => { if(m.type()==='error') errors.push(m.text()); });
+            const response = await page.goto('https://diegoms1806-coder.github.io/Jogo-/',{waitUntil:'domcontentloaded',timeout:60000});
+            if (!response || !response.ok()) throw new Error('Página não respondeu corretamente: '+(response && response.status()));
+            await page.waitForFunction(() => !!window.THREE, null, {timeout:30000});
+            await page.locator('#play').click();
+            await page.waitForSelector('#game canvas',{timeout:15000});
+            await page.waitForTimeout(2500);
+            if (errors.length) throw new Error('Erros no navegador:\n'+errors.slice(0,12).join('\n'));
+            const canvas = await page.locator('#game canvas').count();
+            if (!canvas) throw new Error('Canvas 3D não foi criado.');
+            console.log('OK: página abriu, Three.js carregou e o canvas 3D iniciou.');
+            await browser.close();
+          })().catch(e=>{console.error(e);process.exit(1)});
+          NODE
+      - name: Abrir alerta se o teste falhar
+        if: steps.audit.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = 'Auditoria automática: jogo 3D não abriu no navegador';
+            const existing = await github.rest.issues.listForRepo({owner:context.repo.owner,repo:context.repo.repo,state:'open',per_page:100});
+            if (!existing.data.some(i => i.title === title)) {
+              await github.rest.issues.create({owner:context.repo.owner,repo:context.repo.repo,title,body:'A verificação automática do navegador falhou. Consulte a execução em '+context.serverUrl+'/'+context.repo.owner+'/'+context.repo.repo+'/actions/runs/'+context.runId+'.\n\nInvestigue erros JavaScript, carregamento do Three.js, inicialização WebGL e desempenho em celular antes de propor alterações.'});
+            }
+      - name: Falhar execução quando houver problema
+        if: steps.audit.outcome == 'failure'
+        run: exit 1
