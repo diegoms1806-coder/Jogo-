@@ -74,6 +74,7 @@ if(!window.THREE){$('menu').innerHTML='<h1>Não foi possível carregar o jogo</h
 const THREE=window.THREE;
 let scene,camera,renderer,clock,raycaster,active=false,levelIndex=0,score=0,coins=0,cleaned=0,startedAt=0,elapsed=0,selectedTool='spray',stains=[],frog,frontLegs=[],keys={},move={x:0,y:0},yaw=0,pitch=0,handGroup,handSwing=0,lookTouch=null,shopOpen=false;
 let upgrade={sponge:0,spray:0};
+let unlocked=1,bestTimes={};
 const levels=[
  {name:'Banheiro',emoji:'🛁',floor:0x7950a5,wall:0xe8f1ed,items:['Vaso sanitário','Pia','Box','Chão','Espelho','Azulejos','Ralo','Tapete'],count:8},
  {name:'Cozinha',emoji:'🍳',floor:0xb08a5a,wall:0xe9e2d5,items:['Fogão','Pia','Bancada','Chão','Geladeira','Azulejos','Mesa','Lixeira'],count:8},
