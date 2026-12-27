@@ -80,7 +80,7 @@ const levels=[
  {name:'Sala',emoji:'🛋️',floor:0x916b4f,wall:0xe8dfcf,items:['Tapete','Sofá','Mesa','Chão','Janela','Estante','Almofadas','Rodapé'],count:8},
  {name:'Piscina',emoji:'🏊',floor:0x4b9eaa,wall:0xd5e8e6,items:['Borda','Piso','Folhas','Escada','Azulejos','Ralo','Deck','Canto'],count:8}
 ];
-function toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1600)}
+let audioCtx=null;function tone(freq,duration=.12,type='sine'){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.055,audioCtx.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration+.02)}catch(e){}}\nfunction toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1600)}
 function mat(color,rough=.7,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
 function box(w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function sphere(r,material,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;scene.add(o);return o}
@@ -168,18 +168,18 @@ function interact(){
  const stain=stains.find(s=>s.group.children[0]===hits[0].object);if(!stain)return;
  handSwing=.4;
  if(selectedTool==='spray'){
-  if(stain.stage===0){stain.stage=1;stain.group.children[0].material.color.set(0x8b9c72);toast('🫧 Produto aplicado! Agora use a esponja.')}
+  if(stain.stage===0){stain.stage=1;stain.group.children[0].material.color.set(0x8b9c72);tone(420,.1);toast('🫧 Produto aplicado! Agora use a esponja.')}
   else toast('Essa sujeira já recebeu produto.');
  }else if(selectedTool==='sponge'){
   if(stain.stage===0){toast('Primeiro aplique o produto!');return}
-  if(stain.stage===1){stain.stage=2;stain.group.children[0].material.color.set(0x9eae91);stain.group.scale.setScalar(.78);toast('Boa! Agora enxágue.')}
+  if(stain.stage===1){stain.stage=2;stain.group.children[0].material.color.set(0x9eae91);stain.group.scale.setScalar(.78);tone(520,.1,'triangle');toast('Boa! Agora enxágue.')}
   else toast('Agora selecione enxaguar.');
  }else if(selectedTool==='rinse'){
   if(stain.stage<2){toast('Aplique o produto e esfregue antes.');return}
-  stain.stage=3;stain.group.visible=false;cleaned++;score+=100;coins+=10;toast('✨ '+stain.label+' ficou brilhando! +10 moedas');updateHUD();
+  stain.stage=3;stain.group.visible=false;cleaned++;score+=100+upgrade.sponge*25;coins+=10+upgrade.spray*3;tone(660,.18);setTimeout(()=>tone(880,.2),90);if(frog)frog.scale.set(1.12,1.18,1.12);toast('✨ '+stain.label+' ficou brilhando! +'+(10+upgrade.spray*3)+' moedas');updateHUD();
  }else{
   if(stain.position.y>.1){toast('O aspirador funciona no chão.');return}
-  stain.stage=3;stain.group.visible=false;cleaned++;score+=60;coins+=6;toast('🌀 Sujeira aspirada! +6 moedas');updateHUD();
+  stain.stage=3;stain.group.visible=false;cleaned++;score+=60+upgrade.sponge*15;coins+=6+upgrade.spray*2;tone(740,.13);toast('🌀 Sujeira aspirada! +'+(6+upgrade.spray*2)+' moedas');updateHUD();
  }
 }
 function finishLevel(){
