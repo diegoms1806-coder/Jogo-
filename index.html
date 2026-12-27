@@ -43,7 +43,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:not-allowe
 <div id="game"></div>
 <div id="hud">
  <div class="panel"><div id="brand">🐸 SAPO & CIA · LIMPEZA 3D</div><div id="levelName">Banheiro brilhando</div><div id="progress"><div id="bar"></div></div><div id="taskline">0 de 8 áreas limpas</div></div>
- <div class="panel" id="stats">MOEDAS <strong id="coins">0</strong><br>PONTOS <strong id="score">0</strong><br><span id="timer">⏱ 00:00</span><br><button id="musicToggle" style="padding:4px 8px;font-size:10px;margin-top:4px">♫ SOM</button></div>
+ <div class="panel" id="stats">MOEDAS <strong id="coins">0</strong><br>PONTOS <strong id="score">0</strong><br><span id="timer">⏱ 00:00</span><br><button id="musicToggle" style="padding:4px 8px;font-size:10px;margin-top:4px">♫ SOM</button><button id="pauseBtn" style="padding:4px 8px;font-size:10px;margin-top:4px">Ⅱ PAUSAR</button></div>
 </div>
 <div id="hint">Aplique o produto, esfregue e enxágue cada sujeira.</div>
 <div id="crosshair"></div>
@@ -53,7 +53,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:not-allowe
  <button class="tool active" data-tool="spray"><span>🧴</span>PRODUTO</button>
  <button class="tool" data-tool="sponge"><span>🧽</span>ESPONJA</button>
  <button class="tool" data-tool="rinse"><span>🚿</span>ENXAGUAR</button>
- <button class="tool" data-tool="vacuum"><span>🌀</span>ASPIRAR</button>
+ <button class="tool" data-tool="vacuum"><span>🌀</span>ASPIRAR</button><button class="tool" id="cleanBtn"><span>✨</span>LIMPAR</button>
 </div>
 <div id="toast"></div>
 <div id="overlay"><div class="card" id="menu">
@@ -199,8 +199,8 @@ function finishLevel(){
 }
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function showHome(){
- active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🐸🫧</div><h1>Banheiro Brilhando 3D</h1><p>Ajude o sapinho a transformar ambientes bagunçados em lugares impecáveis. Use o produto, esfregue e enxágue. Ganhe moedas, medalhas e desbloqueie novas fases!</p><div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div><div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div><button class="primary" id="play">COMEÇAR A JOGAR</button><button class="secondary" id="openShop">🛍️ Loja de melhorias</button><button class="secondary" id="openMap">🗺️ Mapa de fases</button><p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>';
- $('play').onclick=startLevel;$('openShop').onclick=openShop;$('openMap').onclick=openMap;$('daily').onclick=startDaily;
+ active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🐸🫧</div><h1>Banheiro Brilhando 3D</h1><p>Ajude o sapinho a transformar ambientes bagunçados em lugares impecáveis. Use o produto, esfregue e enxágue. Ganhe moedas, medalhas e desbloqueie novas fases!</p><div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div><div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div><button class="primary" id="play">COMEÇAR A JOGAR</button><button class="secondary" id="openShop">🛍️ Loja de melhorias</button><button class="secondary" id="openMap">🗺️ Mapa de fases</button><button class="secondary" id="daily">🎯 Desafio diário (+40 moedas)</button><p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>';
+ $('play').onclick=startLevel;$('openShop').onclick=openShop;$('openMap').onclick=openMap;$('daily').onclick=startDaily;$('pauseBtn').onclick=pauseGame;$('daily').onclick=startDaily;
 }
 function startLevel(){
  if(levelIndex>=unlocked){toast('Conclua a fase anterior para desbloquear!');return}
@@ -230,7 +230,7 @@ function init(){
  renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);clock=new THREE.Clock();makeLevel();animate();
 }
 $('play').onclick=startLevel;$('openShop').onclick=openShop;
-document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));$('musicToggle').onclick=()=>{musicOn=!musicOn;if(musicOn){musicStart();$('musicToggle').textContent='♫ SOM ON'}else{musicStop();$('musicToggle').textContent='♫ SOM OFF'}};
+document.querySelectorAll('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));$('cleanBtn').onclick=interact;$('musicToggle').onclick=()=>{musicOn=!musicOn;if(musicOn){musicStart();$('musicToggle').textContent='♫ SOM ON'}else{musicStop();$('musicToggle').textContent='♫ SOM OFF'}};
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();interact()}if(e.code==='Escape'||e.code==='KeyP')pauseGame()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 let pad=$('pad'),nub=$('nub');
