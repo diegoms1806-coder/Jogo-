@@ -62,7 +62,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:not-allowe
  <div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div>
  <div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div>
  <button class="primary" id="play">COMEÇAR A JOGAR</button>
- <button class="secondary" id="openShop">🛍️ Loja de melhorias</button>
+ <button class="secondary" id="openShop">🛍️ Loja de melhorias</button><button class="secondary" id="openMap">🗺️ Mapa de fases</button>
  <p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>
  </div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -75,11 +75,17 @@ const THREE=window.THREE;
 let scene,camera,renderer,clock,raycaster,active=false,levelIndex=0,score=0,coins=0,cleaned=0,startedAt=0,elapsed=0,selectedTool='spray',stains=[],frog,frontLegs=[],keys={},move={x:0,y:0},yaw=0,pitch=0,handGroup,handSwing=0,lookTouch=null,shopOpen=false;
 let upgrade={sponge:0,spray:0};
 let unlocked=1,bestTimes={};
+try{const v=JSON.parse(localStorage.getItem('sapoSave')||'{}');coins=v.coins||0;upgrade=v.upgrade||upgrade;unlocked=v.unlocked||1;bestTimes=v.bestTimes||{}}catch(e){}
+function saveGame(){try{localStorage.setItem('sapoSave',JSON.stringify({coins,upgrade,unlocked,bestTimes}))}catch(e){}}
 const levels=[
  {name:'Banheiro',emoji:'🛁',floor:0x7950a5,wall:0xe8f1ed,items:['Vaso sanitário','Pia','Box','Chão','Espelho','Azulejos','Ralo','Tapete'],count:8},
  {name:'Cozinha',emoji:'🍳',floor:0xb08a5a,wall:0xe9e2d5,items:['Fogão','Pia','Bancada','Chão','Geladeira','Azulejos','Mesa','Lixeira'],count:8},
  {name:'Sala',emoji:'🛋️',floor:0x916b4f,wall:0xe8dfcf,items:['Tapete','Sofá','Mesa','Chão','Janela','Estante','Almofadas','Rodapé'],count:8},
- {name:'Piscina',emoji:'🏊',floor:0x4b9eaa,wall:0xd5e8e6,items:['Borda','Piso','Folhas','Escada','Azulejos','Ralo','Deck','Canto'],count:8}
+ {name:'Piscina',emoji:'🏊',floor:0x4b9eaa,wall:0xd5e8e6,items:['Borda','Piso','Folhas','Escada','Azulejos','Ralo','Deck','Canto'],count:8},
+ {name:'Garagem',emoji:'🚗',floor:0x777b80,wall:0xd9dce0,items:['Óleo','Pneus','Ferramentas','Chão','Janela','Prateleira','Portão','Cantos'],count:8},
+ {name:'Restaurante',emoji:'🍽️',floor:0xb18b62,wall:0xf2e4cf,items:['Gordura','Fogão','Mesa','Chão','Bancada','Azulejos','Lixeira','Pia'],count:8},
+ {name:'Quintal',emoji:'🌳',floor:0x63864d,wall:0xd4e6d1,items:['Folhas','Lama','Piso','Vasos','Janela','Cerca','Ralo','Cantos'],count:8},
+ {name:'Mansão',emoji:'🏰',floor:0x9a7d69,wall:0xf0e8dc,items:['Tapete','Lustre','Sofá','Chão','Janelas','Quadros','Escada','Rodapés'],count:8}
 ];
 let audioCtx=null,musicTimer=null,musicOn=true,musicStep=0;function tone(freq,duration=.12,type='sine',volume=.055){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(volume,audioCtx.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration+.02)}catch(e){}}\nfunction musicStart(){if(!musicOn||musicTimer)return;const notes=[392,494,587,494,440,523,659,523];musicTimer=setInterval(()=>{if(musicOn)tone(notes[musicStep++%notes.length],.28,'sine',.012)},360)}function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}\nfunction toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1600)}
 function mat(color,rough=.7,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
@@ -135,7 +141,7 @@ function makeLevel(){
  }
  // Personagem, câmera e ferramenta na mão.
  makeFrog();frog.position.set(0,0,0);
- camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,1.65,3.4);camera.rotation.order='YXZ';yaw=0;pitch=0;
+ camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100);camera.position.set(0,2.15,3.8);camera.rotation.order='YXZ';yaw=0;pitch=-.12;
  handGroup=new THREE.Group();camera.add(handGroup);scene.add(camera);
  const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.42,4,8),mat(0x54a98e));arm.rotation.x=-.5;arm.position.set(.4,-.37,-.55);handGroup.add(arm);
  const glove=new THREE.Mesh(new THREE.SphereGeometry(.15,16,12),mat(0x3dbd9a));glove.position.set(.4,-.33,-.77);handGroup.add(glove);
@@ -192,7 +198,7 @@ function finishLevel(){
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function showHome(){
  active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🐸🫧</div><h1>Banheiro Brilhando 3D</h1><p>Ajude o sapinho a transformar ambientes bagunçados em lugares impecáveis. Use o produto, esfregue e enxágue. Ganhe moedas, medalhas e desbloqueie novas fases!</p><div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div><div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div><button class="primary" id="play">COMEÇAR A JOGAR</button><button class="secondary" id="openShop">🛍️ Loja de melhorias</button><p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>';
- $('play').onclick=startLevel;$('openShop').onclick=openShop;
+ $('play').onclick=startLevel;$('openShop').onclick=openShop;$('openMap').onclick=openMap;
 }
 function startLevel(){
  $('overlay').style.display='none';cleaned=0;makeLevel();startedAt=performance.now();active=true;musicStart();setTool('spray');$('levelName').textContent=levels[levelIndex].emoji+' '+levels[levelIndex].name;updateHUD();toast('Vamos deixar tudo brilhando!');
@@ -201,7 +207,9 @@ function openShop(){
  $('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🛍️</div><h1>Loja do sapinho</h1><p>Moedas disponíveis: <b>'+coins+'</b>. Melhore seus equipamentos para ganhar mais pontos.</p><div class="choice"><div>🧽 Esponja reforçada <small>Mais pontos por limpeza · Nível '+upgrade.sponge+'</small></div><button id="buySponge">30 🪙</button></div><div class="choice"><div>🧴 Produto concentrado <small>Bônus de moedas · Nível '+upgrade.spray+'</small></div><button id="buySpray">30 🪙</button></div><button class="secondary" id="shopBack">VOLTAR</button>';
  $('buySponge').onclick=()=>buyUpgrade('sponge');$('buySpray').onclick=()=>buyUpgrade('spray');$('shopBack').onclick=showHome;
 }
-function buyUpgrade(type){if(coins<30){toast('Você precisa de 30 moedas.');return}coins-=30;upgrade[type]++;toast('Melhoria comprada!');openShop();$('coins').textContent=coins}
+function buyUpgrade(type){if(coins<30){toast('Você precisa de 30 moedas.');return}coins-=30;upgrade[type]++;saveGame();toast('Melhoria comprada!');openShop();$('coins').textContent=coins}
+function openMap(){ $('overlay').style.display='grid';let h='<div class="logo">🗺️</div><h1>Mapa de aventuras</h1><p>Conclua as fases para desbloquear novos ambientes.</p>';levels.forEach((l,i)=>{h+='<div class="choice"><div>'+l.emoji+' <b>'+l.name+'</b><small>'+(i<unlocked?(bestTimes[i]!==undefined?'Recorde: '+formatTime(bestTimes[i]):'Disponível'):'🔒 Bloqueada')+'</small></div><button data-stage="'+i+'" '+(i>=unlocked?'disabled':'')+'>JOGAR</button></div>'});h+='<button class="secondary" id="mapBack">VOLTAR</button>';$('menu').innerHTML=h;document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{levelIndex=+b.dataset.stage;startLevel()});$('mapBack').onclick=showHome}
+function pauseGame(){if(!active)return;active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">⏸️</div><h1>Jogo pausado</h1><button class="primary" id="resume">CONTINUAR</button><button class="secondary" id="pauseExit">SAIR</button>';$('resume').onclick=()=>{$('overlay').style.display='none';active=true};$('pauseExit').onclick=showHome}
 function resize(){if(!renderer||!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1:1.35));renderer.setSize(innerWidth,innerHeight)}
 function animate(){
  requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05),now=performance.now();
@@ -209,8 +217,7 @@ function animate(){
  if(active){
   const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+move.y,side=(keys.KeyD?1:0)-(keys.KeyA?1:0)+move.x;
   const dir=new THREE.Vector3(side,0,-f);if(dir.length()>1)dir.normalize();dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
-  camera.position.addScaledVector(dir,dt*3.2);camera.position.x=THREE.MathUtils.clamp(camera.position.x,-3.55,3.55);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-3.55,3.55);
-  camera.position.y=1.65+Math.sin(now*.009)*.018*(dir.length()?1:0);camera.rotation.y=yaw;camera.rotation.x=pitch;
+  frog.position.addScaledVector(dir,dt*3.2);frog.position.x=THREE.MathUtils.clamp(frog.position.x,-3.35,3.35);frog.position.z=THREE.MathUtils.clamp(frog.position.z,-3.35,3.35);const offset=new THREE.Vector3(0,2.05,3.65).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.copy(frog.position).add(offset);camera.rotation.y=yaw;camera.rotation.x=pitch;frog.rotation.y=yaw;
   handSwing=Math.max(0,handSwing-dt*1.8);handGroup.rotation.z=Math.sin(handSwing*12)*.12;
   $('timer').textContent='⏱ '+formatTime(Math.floor((now-startedAt)/1000));
  }
@@ -221,7 +228,7 @@ function init(){
 }
 $('play').onclick=startLevel;$('openShop').onclick=openShop;
 document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));$('musicToggle').onclick=()=>{musicOn=!musicOn;if(musicOn){musicStart();$('musicToggle').textContent='♫ SOM ON'}else{musicStop();$('musicToggle').textContent='♫ SOM OFF'}};
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();interact()}});
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();interact()}if(e.code==='Escape'||e.code==='KeyP')pauseGame()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 let pad=$('pad'),nub=$('nub');
 function padMove(e){const r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=39,len=Math.hypot(dx,dy),k=len>max?max/len:1,x=dx*k,y=dy*k;nub.style.transform='translate('+x+'px,'+y+'px)';move.x=x/max;move.y=-y/max}
