@@ -186,21 +186,22 @@ function interact(){
   stain.stage=3;stain.group.visible=false;cleaned++;score+=100+upgrade.sponge*25;coins+=10+upgrade.spray*3;tone(660,.18);setTimeout(()=>tone(880,.2),90);if(frog)frog.scale.set(1.12,1.18,1.12);toast('✨ '+stain.label+' ficou brilhando! +'+(10+upgrade.spray*3)+' moedas');updateHUD();
  }else{
   if(stain.position.y>.1){toast('O aspirador funciona no chão.');return}
-  stain.stage=3;stain.group.visible=false;cleaned++;score+=60+upgrade.sponge*15;coins+=6+upgrade.spray*2;tone(740,.13);toast('🌀 Sujeira aspirada! +'+(6+upgrade.spray*2)+' moedas');updateHUD();
+  stain.stage=3;stain.group.visible=false;cleaned++;score+=60+upgrade.sponge*15;coins+=6+upgrade.spray*2;saveGame();tone(740,.13);toast('🌀 Sujeira aspirada! +'+(6+upgrade.spray*2)+' moedas');updateHUD();
  }
 }
 function finishLevel(){
  active=false;const seconds=Math.floor((performance.now()-startedAt)/1000);const medal=seconds<100?'🥇 OURO':seconds<180?'🥈 PRATA':'🥉 BRONZE';
- const bonus=seconds<100?50:seconds<180?25:10;coins+=bonus;$('overlay').style.display='grid';
+ const bonus=seconds<100?50:seconds<180?25:10;coins+=bonus;bestTimes[levelIndex]=Math.min(bestTimes[levelIndex]||99999,seconds);unlocked=Math.max(unlocked,Math.min(levels.length,levelIndex+2));saveGame();$('overlay').style.display='grid';
  $('menu').innerHTML='<div class="logo">🏆🐸</div><h1>Fase concluída!</h1><p>'+levels[levelIndex].emoji+' '+levels[levelIndex].name+' está brilhando!<br><b>'+medal+'</b><br>Tempo: '+formatTime(seconds)+' · Pontos: '+score+' · Bônus: +'+bonus+' moedas</p><button class="primary" id="next">'+(levelIndex===levels.length-1?'JOGAR NOVAMENTE':'PRÓXIMA FASE')+'</button><button class="secondary" id="home">VOLTAR AO MENU</button>';
  $('next').onclick=()=>{if(levelIndex<levels.length-1)levelIndex++;else levelIndex=0;startLevel()};$('home').onclick=showHome;
 }
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function showHome(){
- active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🐸🫧</div><h1>Banheiro Brilhando 3D</h1><p>Ajude o sapinho a transformar ambientes bagunçados em lugares impecáveis. Use o produto, esfregue e enxágue. Ganhe moedas, medalhas e desbloqueie novas fases!</p><div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div><div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div><button class="primary" id="play">COMEÇAR A JOGAR</button><button class="secondary" id="openShop">🛍️ Loja de melhorias</button><p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>';
+ active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🐸🫧</div><h1>Banheiro Brilhando 3D</h1><p>Ajude o sapinho a transformar ambientes bagunçados em lugares impecáveis. Use o produto, esfregue e enxágue. Ganhe moedas, medalhas e desbloqueie novas fases!</p><div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div><div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div><button class="primary" id="play">COMEÇAR A JOGAR</button><button class="secondary" id="openShop">🛍️ Loja de melhorias</button><button class="secondary" id="openMap">🗺️ Mapa de fases</button><p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>';
  $('play').onclick=startLevel;$('openShop').onclick=openShop;$('openMap').onclick=openMap;
 }
 function startLevel(){
+ if(levelIndex>=unlocked){toast('Conclua a fase anterior para desbloquear!');return}
  $('overlay').style.display='none';cleaned=0;makeLevel();startedAt=performance.now();active=true;musicStart();setTool('spray');$('levelName').textContent=levels[levelIndex].emoji+' '+levels[levelIndex].name;updateHUD();toast('Vamos deixar tudo brilhando!');
 }
 function openShop(){
