@@ -43,7 +43,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:not-allowe
 <div id="game"></div>
 <div id="hud">
  <div class="panel"><div id="brand">🐸 SAPO & CIA · LIMPEZA 3D</div><div id="levelName">Banheiro brilhando</div><div id="progress"><div id="bar"></div></div><div id="taskline">0 de 8 áreas limpas</div></div>
- <div class="panel" id="stats">MOEDAS <strong id="coins">0</strong><br>PONTOS <strong id="score">0</strong><br><span id="timer">⏱ 00:00</span></div>
+ <div class="panel" id="stats">MOEDAS <strong id="coins">0</strong><br>PONTOS <strong id="score">0</strong><br><span id="timer">⏱ 00:00</span><br><button id="musicToggle" style="padding:4px 8px;font-size:10px;margin-top:4px">♫ SOM</button></div>
 </div>
 <div id="hint">Aplique o produto, esfregue e enxágue cada sujeira.</div>
 <div id="crosshair"></div>
@@ -80,7 +80,7 @@ const levels=[
  {name:'Sala',emoji:'🛋️',floor:0x916b4f,wall:0xe8dfcf,items:['Tapete','Sofá','Mesa','Chão','Janela','Estante','Almofadas','Rodapé'],count:8},
  {name:'Piscina',emoji:'🏊',floor:0x4b9eaa,wall:0xd5e8e6,items:['Borda','Piso','Folhas','Escada','Azulejos','Ralo','Deck','Canto'],count:8}
 ];
-let audioCtx=null;function tone(freq,duration=.12,type='sine'){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(.055,audioCtx.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration+.02)}catch(e){}}\nfunction toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1600)}
+let audioCtx=null,musicTimer=null,musicOn=true,musicStep=0;function tone(freq,duration=.12,type='sine',volume=.055){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(volume,audioCtx.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration+.02)}catch(e){}}\nfunction musicStart(){if(!musicOn||musicTimer)return;const notes=[392,494,587,494,440,523,659,523];musicTimer=setInterval(()=>{if(musicOn)tone(notes[musicStep++%notes.length],.28,'sine',.012)},360)}function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}\nfunction toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1600)}
 function mat(color,rough=.7,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
 function box(w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function sphere(r,material,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;scene.add(o);return o}
@@ -194,7 +194,7 @@ function showHome(){
  $('play').onclick=startLevel;$('openShop').onclick=openShop;
 }
 function startLevel(){
- $('overlay').style.display='none';cleaned=0;makeLevel();startedAt=performance.now();active=true;setTool('spray');$('levelName').textContent=levels[levelIndex].emoji+' '+levels[levelIndex].name;updateHUD();toast('Vamos deixar tudo brilhando!');
+ $('overlay').style.display='none';cleaned=0;makeLevel();startedAt=performance.now();active=true;musicStart();setTool('spray');$('levelName').textContent=levels[levelIndex].emoji+' '+levels[levelIndex].name;updateHUD();toast('Vamos deixar tudo brilhando!');
 }
 function openShop(){
  $('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🛍️</div><h1>Loja do sapinho</h1><p>Moedas disponíveis: <b>'+coins+'</b>. Melhore seus equipamentos para ganhar mais pontos.</p><div class="choice"><div>🧽 Esponja reforçada <small>Mais pontos por limpeza · Nível '+upgrade.sponge+'</small></div><button id="buySponge">30 🪙</button></div><div class="choice"><div>🧴 Produto concentrado <small>Bônus de moedas · Nível '+upgrade.spray+'</small></div><button id="buySpray">30 🪙</button></div><button class="secondary" id="shopBack">VOLTAR</button>';
@@ -219,7 +219,7 @@ function init(){
  renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);clock=new THREE.Clock();makeLevel();animate();
 }
 $('play').onclick=startLevel;$('openShop').onclick=openShop;
-document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
+document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));$('musicToggle').onclick=()=>{musicOn=!musicOn;if(musicOn){musicStart();$('musicToggle').textContent='♫ SOM ON'}else{musicStop();$('musicToggle').textContent='♫ SOM OFF'}};
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();interact()}});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 let pad=$('pad'),nub=$('nub');
