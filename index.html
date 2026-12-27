@@ -77,7 +77,7 @@ let upgrade={sponge:0,spray:0};
 let unlocked=1,bestTimes={},dailyActive=false;
 try{const v=JSON.parse(localStorage.getItem('sapoSave')||'{}');coins=v.coins||0;upgrade=v.upgrade||upgrade;unlocked=v.unlocked||1;bestTimes=v.bestTimes||{};dailyActive=false}catch(e){}
 function saveGame(){try{localStorage.setItem('sapoSave',JSON.stringify({coins,upgrade,unlocked,bestTimes}))}catch(e){}}
-function startDaily(){if(dailyActive){toast('Desafio diário já está em andamento!');return}dailyActive=true;levelIndex=0;startLevel();toast('🎯 Desafio: conclua o banheiro e ganhe 40 moedas extras!')}
+function startDaily(){const today=new Date().toISOString().slice(0,10);if(localStorage.getItem('sapoDaily')===today){toast('Você já concluiu o desafio de hoje!');return}if(dailyActive){toast('Desafio diário já está em andamento!');return}dailyActive=true;levelIndex=0;startLevel();toast('🎯 Desafio: conclua o banheiro e ganhe 40 moedas extras!')}
 const levels=[
  {name:'Banheiro',emoji:'🛁',floor:0x7950a5,wall:0xe8f1ed,items:['Vaso sanitário','Pia','Box','Chão','Espelho','Azulejos','Ralo','Tapete'],count:8},
  {name:'Cozinha',emoji:'🍳',floor:0xb08a5a,wall:0xe9e2d5,items:['Fogão','Pia','Bancada','Chão','Geladeira','Azulejos','Mesa','Lixeira'],count:8},
@@ -193,7 +193,7 @@ function interact(){
 }
 function finishLevel(){
  active=false;const seconds=Math.floor((performance.now()-startedAt)/1000);const medal=seconds<100?'🥇 OURO':seconds<180?'🥈 PRATA':'🥉 BRONZE';
- const bonus=(seconds<100?50:seconds<180?25:10)+(dailyActive?40:0);coins+=bonus;dailyActive=false;bestTimes[levelIndex]=Math.min(bestTimes[levelIndex]||99999,seconds);unlocked=Math.max(unlocked,Math.min(levels.length,levelIndex+2));saveGame();$('overlay').style.display='grid';
+ const bonus=(seconds<100?50:seconds<180?25:10)+(dailyActive?40:0);coins+=bonus;if(dailyActive)localStorage.setItem('sapoDaily',new Date().toISOString().slice(0,10));dailyActive=false;bestTimes[levelIndex]=Math.min(bestTimes[levelIndex]||99999,seconds);unlocked=Math.max(unlocked,Math.min(levels.length,levelIndex+2));saveGame();$('overlay').style.display='grid';
  $('menu').innerHTML='<div class="logo">🏆🐸</div><h1>Fase concluída!</h1><p>'+levels[levelIndex].emoji+' '+levels[levelIndex].name+' está brilhando!<br><b>'+medal+'</b><br>Tempo: '+formatTime(seconds)+' · Pontos: '+score+' · Bônus: +'+bonus+' moedas</p><button class="primary" id="next">'+(levelIndex===levels.length-1?'JOGAR NOVAMENTE':'PRÓXIMA FASE')+'</button><button class="secondary" id="home">VOLTAR AO MENU</button>';
  $('next').onclick=()=>{if(levelIndex<levels.length-1)levelIndex++;else levelIndex=0;startLevel()};$('home').onclick=showHome;
 }
