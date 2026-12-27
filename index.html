@@ -62,7 +62,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:not-allowe
  <div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div>
  <div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div>
  <button class="primary" id="play">COMEÇAR A JOGAR</button>
- <button class="secondary" id="openShop">🛍️ Loja de melhorias</button><button class="secondary" id="openMap">🗺️ Mapa de fases</button>
+ <button class="secondary" id="openShop">🛍️ Loja de melhorias</button><button class="secondary" id="openMap">🗺️ Mapa de fases</button><button class="secondary" id="daily">🎯 Desafio diário (+40 moedas)</button>
  <p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>
  </div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -74,9 +74,10 @@ if(!window.THREE){$('menu').innerHTML='<h1>Não foi possível carregar o jogo</h
 const THREE=window.THREE;
 let scene,camera,renderer,clock,raycaster,active=false,levelIndex=0,score=0,coins=0,cleaned=0,startedAt=0,elapsed=0,selectedTool='spray',stains=[],frog,frontLegs=[],keys={},move={x:0,y:0},yaw=0,pitch=0,handGroup,handSwing=0,lookTouch=null,shopOpen=false;
 let upgrade={sponge:0,spray:0};
-let unlocked=1,bestTimes={};
-try{const v=JSON.parse(localStorage.getItem('sapoSave')||'{}');coins=v.coins||0;upgrade=v.upgrade||upgrade;unlocked=v.unlocked||1;bestTimes=v.bestTimes||{}}catch(e){}
+let unlocked=1,bestTimes={},dailyActive=false;
+try{const v=JSON.parse(localStorage.getItem('sapoSave')||'{}');coins=v.coins||0;upgrade=v.upgrade||upgrade;unlocked=v.unlocked||1;bestTimes=v.bestTimes||{};dailyActive=false}catch(e){}
 function saveGame(){try{localStorage.setItem('sapoSave',JSON.stringify({coins,upgrade,unlocked,bestTimes}))}catch(e){}}
+function startDaily(){if(dailyActive){toast('Desafio diário já está em andamento!');return}dailyActive=true;levelIndex=0;startLevel();toast('🎯 Desafio: conclua o banheiro e ganhe 40 moedas extras!')}
 const levels=[
  {name:'Banheiro',emoji:'🛁',floor:0x7950a5,wall:0xe8f1ed,items:['Vaso sanitário','Pia','Box','Chão','Espelho','Azulejos','Ralo','Tapete'],count:8},
  {name:'Cozinha',emoji:'🍳',floor:0xb08a5a,wall:0xe9e2d5,items:['Fogão','Pia','Bancada','Chão','Geladeira','Azulejos','Mesa','Lixeira'],count:8},
@@ -154,6 +155,7 @@ function makeLevel(){
   const group=new THREE.Group();group.position.set(p[0],p[1],p[2]);scene.add(group);
   const dirt=new THREE.Mesh(new THREE.CircleGeometry(.18+(i%3)*.035,24),new THREE.MeshBasicMaterial({color:levelIndex===3?0x47704c:0x59452f,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
   dirt.scale.set(1.25,.7,1);dirt.rotation.x=p[1]<.1?-Math.PI/2:0;group.add(dirt);
+  if(i===7)group.scale.setScalar(1.65);
   for(let j=0;j<5;j++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),new THREE.MeshBasicMaterial({color:0x806849}));dot.position.set((Math.random()-.5)*.25,.01,(Math.random()-.5)*.18);group.add(dot)}
   stains.push({group,stage:0,needed:3,label:data.items[i],position:new THREE.Vector3(...p)});
  });
@@ -191,14 +193,14 @@ function interact(){
 }
 function finishLevel(){
  active=false;const seconds=Math.floor((performance.now()-startedAt)/1000);const medal=seconds<100?'🥇 OURO':seconds<180?'🥈 PRATA':'🥉 BRONZE';
- const bonus=seconds<100?50:seconds<180?25:10;coins+=bonus;bestTimes[levelIndex]=Math.min(bestTimes[levelIndex]||99999,seconds);unlocked=Math.max(unlocked,Math.min(levels.length,levelIndex+2));saveGame();$('overlay').style.display='grid';
+ const bonus=(seconds<100?50:seconds<180?25:10)+(dailyActive?40:0);coins+=bonus;dailyActive=false;bestTimes[levelIndex]=Math.min(bestTimes[levelIndex]||99999,seconds);unlocked=Math.max(unlocked,Math.min(levels.length,levelIndex+2));saveGame();$('overlay').style.display='grid';
  $('menu').innerHTML='<div class="logo">🏆🐸</div><h1>Fase concluída!</h1><p>'+levels[levelIndex].emoji+' '+levels[levelIndex].name+' está brilhando!<br><b>'+medal+'</b><br>Tempo: '+formatTime(seconds)+' · Pontos: '+score+' · Bônus: +'+bonus+' moedas</p><button class="primary" id="next">'+(levelIndex===levels.length-1?'JOGAR NOVAMENTE':'PRÓXIMA FASE')+'</button><button class="secondary" id="home">VOLTAR AO MENU</button>';
  $('next').onclick=()=>{if(levelIndex<levels.length-1)levelIndex++;else levelIndex=0;startLevel()};$('home').onclick=showHome;
 }
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function showHome(){
  active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🐸🫧</div><h1>Banheiro Brilhando 3D</h1><p>Ajude o sapinho a transformar ambientes bagunçados em lugares impecáveis. Use o produto, esfregue e enxágue. Ganhe moedas, medalhas e desbloqueie novas fases!</p><div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div><div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div><button class="primary" id="play">COMEÇAR A JOGAR</button><button class="secondary" id="openShop">🛍️ Loja de melhorias</button><button class="secondary" id="openMap">🗺️ Mapa de fases</button><p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>';
- $('play').onclick=startLevel;$('openShop').onclick=openShop;$('openMap').onclick=openMap;
+ $('play').onclick=startLevel;$('openShop').onclick=openShop;$('openMap').onclick=openMap;$('daily').onclick=startDaily;
 }
 function startLevel(){
  if(levelIndex>=unlocked){toast('Conclua a fase anterior para desbloquear!');return}
