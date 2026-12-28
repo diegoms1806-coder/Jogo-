@@ -88,7 +88,9 @@ const levels=[
  {name:'Quintal',emoji:'🌳',floor:0x63864d,wall:0xd4e6d1,items:['Folhas','Lama','Piso','Vasos','Janela','Cerca','Ralo','Cantos'],count:8},
  {name:'Mansão',emoji:'🏰',floor:0x9a7d69,wall:0xf0e8dc,items:['Tapete','Lustre','Sofá','Chão','Janelas','Quadros','Escada','Rodapés'],count:8}
 ];
-let audioCtx=null,musicTimer=null,musicOn=true,musicStep=0;function tone(freq,duration=.12,type='sine',volume=.055){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(volume,audioCtx.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration+.02)}catch(e){}}\nfunction musicStart(){if(!musicOn||musicTimer)return;const notes=[392,494,587,494,440,523,659,523];musicTimer=setInterval(()=>{if(musicOn)tone(notes[musicStep++%notes.length],.28,'sine',.012)},360)}function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}\nfunction toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1600)}
+let audioCtx=null,musicTimer=null,musicOn=true,musicStep=0;function tone(freq,duration=.12,type='sine',volume=.055){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;gain.gain.setValueAtTime(.0001,audioCtx.currentTime);gain.gain.exponentialRampToValueAtTime(volume,audioCtx.currentTime+.015);gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.connect(gain);gain.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration+.02)}catch(e){}}
+function musicStart(){if(!musicOn||musicTimer)return;const notes=[392,494,587,494,440,523,659,523];musicTimer=setInterval(()=>{if(musicOn)tone(notes[musicStep++%notes.length],.28,'sine',.012)},360)}function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function toast(msg){const t=$('toast');t.textContent=msg;t.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.opacity=0,1600)}
 function mat(color,rough=.7,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
 function box(w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function sphere(r,material,x,y,z,sx=1,sy=1,sz=1){const o=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;scene.add(o);return o}
@@ -110,7 +112,7 @@ function makeLevel(){
  if(scene){scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
  scene=new THREE.Scene();const data=levels[levelIndex];scene.background=new THREE.Color(levelIndex===3?0x8ec9d6:0xb8d8dd);scene.fog=new THREE.Fog(scene.background,12,27);
  scene.add(new THREE.HemisphereLight(0xe9f8ff,0x52606a,2.1));
- const sun=new THREE.DirectionalLight(0xfff0d8,2.4);sun.position.set(-4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ const sun=new THREE.DirectionalLight(0xfff0d8,2.4);sun.position.set(-4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(innerWidth<800?1024:2048);sun.shadow.camera.left=-7;sun.shadow.camera.right=7;sun.shadow.camera.top=7;sun.shadow.camera.bottom=-7;sun.shadow.bias=-0.00015;scene.add(sun);
  const fill=new THREE.DirectionalLight(0xb5e8ff,.8);fill.position.set(5,4,-3);scene.add(fill);
  const floorMat=new THREE.MeshStandardMaterial({color:data.floor,roughness:.32,metalness:.02});
  const floor=box(8,.18,8,floorMat,0,-.12,0);floor.receiveShadow=true;
@@ -159,6 +161,8 @@ function makeLevel(){
   for(let j=0;j<5;j++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.025,8,6),new THREE.MeshBasicMaterial({color:0x806849}));dot.position.set((Math.random()-.5)*.25,.01,(Math.random()-.5)*.18);group.add(dot)}
   stains.push({group,stage:0,needed:3,label:data.items[i],position:new THREE.Vector3(...p)});
  });
+ // Recursos gráficos avançados para o cenário atual.
+ addGraphicsFeatures(data);
  // Pequenos detalhes e luzes decorativas.
  for(let i=0;i<4;i++){const lamp=new THREE.PointLight(0xffd7a0,.55,5);lamp.position.set(-3+i*2,2.7,-2);scene.add(lamp)}
  raycaster=new THREE.Raycaster();
@@ -224,10 +228,42 @@ function animate(){
   handSwing=Math.max(0,handSwing-dt*1.8);handGroup.rotation.z=Math.sin(handSwing*12)*.12;
   $('timer').textContent='⏱ '+formatTime(Math.floor((now-startedAt)/1000));
  }
- renderer.render(scene,camera);
+ updateGraphicsFeatures(dt);renderer.render(scene,camera);
 }
+
+let fxParticles=null,fxParticlePositions=null,fxParticleVelocities=[],fxStreaks=[];
+function makeNormalTexture(){
+ const data=new Uint8Array([128,128,255,128,128,255,140,128,250,116,128,250,128,140,250,128,116,250,138,138,249,118,118,249,128,128,255,128,128,255,140,128,250,116,128,250,128,140,250,128,116,250,138,138,249,118,118,249]);
+ const tex=new THREE.DataTexture(data,4,4,THREE.RGBFormat);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(5,5);tex.needsUpdate=true;return tex;
+}
+function addGraphicsFeatures(data){
+ const normal=makeNormalTexture();
+ scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.isMeshStandardMaterial){o.material.normalMap=normal;o.material.normalScale.set(.16,.16)}});
+ const tileGeo=new THREE.BoxGeometry(.72,.018,.72),tileMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.34,metalness:.04,normalMap:normal});
+ const tiles=new THREE.InstancedMesh(tileGeo,tileMat,100),dummy=new THREE.Object3D();let n=0;
+ for(let x=-4;x<4;x+=.8)for(let z=-4;z<4;z+=.8){dummy.position.set(x+.4,-.012,z+.4);dummy.updateMatrix();tiles.setMatrixAt(n++,dummy.matrix)}
+ tiles.count=n;tiles.receiveShadow=true;scene.add(tiles);
+ const beamMat=new THREE.MeshBasicMaterial({color:0xffe6b0,transparent:true,opacity:.075,depthWrite:false,side:THREE.DoubleSide});
+ for(let i=0;i<2;i++){const beam=new THREE.Mesh(new THREE.ConeGeometry(.65,3.2,24,1,true),beamMat);beam.position.set(-2.6+i*5,1.65,-2.6);beam.rotation.x=Math.PI;scene.add(beam)}
+ const volumeMat=new THREE.MeshPhysicalMaterial({color:0x8ee9ef,transparent:true,opacity:.16,roughness:.08,metalness:.05,transmission:.22,thickness:.7,ior:1.25,depthWrite:false});
+ const volume=new THREE.Mesh(new THREE.SphereGeometry(.48,24,18),volumeMat);volume.scale.set(1.25,.55,1);volume.position.set(0,.65,-3.72);scene.add(volume);
+ const glass=new THREE.Mesh(new THREE.PlaneGeometry(1.45,1.7),new THREE.MeshPhysicalMaterial({color:0xc7f7ff,transparent:true,opacity:.28,roughness:.06,metalness:0,transmission:.45,thickness:.35,ior:1.33,side:THREE.DoubleSide}));
+ glass.position.set(-3.88,1.45,-1.2);glass.rotation.y=Math.PI/2;scene.add(glass);
+ const mirror=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.5),new THREE.MeshPhysicalMaterial({color:0xb9e8ed,metalness:.62,roughness:.12,clearcoat:1,clearcoatRoughness:.08}));
+ mirror.rotation.x=-Math.PI/2;mirror.position.set(1.5,.006,2.35);scene.add(mirror);
+ const count=90;fxParticlePositions=new Float32Array(count*3);fxParticleVelocities=[];
+ for(let i=0;i<count;i++){fxParticlePositions[i*3]=(Math.random()-.5)*7;fxParticlePositions[i*3+1]=Math.random()*2.5;fxParticlePositions[i*3+2]=(Math.random()-.5)*7;fxParticleVelocities.push(.12+Math.random()*.3)}
+ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(fxParticlePositions,3));
+ fxParticles=new THREE.Points(pg,new THREE.PointsMaterial({color:0xd8fff4,size:.045,transparent:true,opacity:.62,depthWrite:false,sizeAttenuation:true}));scene.add(fxParticles);
+ fxStreaks=[];for(let i=0;i<5;i++){const streak=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.32),new THREE.MeshBasicMaterial({color:0x9fffe3,transparent:true,opacity:0,depthWrite:false}));scene.add(streak);fxStreaks.push(streak)}
+}
+function updateGraphicsFeatures(dt){
+ if(fxParticles&&fxParticlePositions){for(let i=0;i<fxParticleVelocities.length;i++){const k=i*3;fxParticlePositions[k+1]+=fxParticleVelocities[i]*dt;if(fxParticlePositions[k+1]>2.8)fxParticlePositions[k+1]=.05}fxParticles.geometry.attributes.position.needsUpdate=true}
+ if(fxStreaks.length&&frog){const moving=Math.min(1,Math.hypot(move.x,move.y)+(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD?1:0));fxStreaks.forEach((s,i)=>{s.visible=moving>.12;s.position.set(frog.position.x+(i-2)*.12,.32,frog.position.z+.45+i*.08);s.rotation.y=yaw;s.material.opacity=moving*.12})}
+}
+
 function init(){
- renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);clock=new THREE.Clock();makeLevel();animate();
+ renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.physicallyCorrectLights=true;root.appendChild(renderer.domElement);clock=new THREE.Clock();makeLevel();animate();
 }
 $('play').onclick=startLevel;$('openShop').onclick=openShop;
 document.querySelectorAll('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));$('cleanBtn').onclick=interact;$('musicToggle').onclick=()=>{musicOn=!musicOn;if(musicOn){musicStart();$('musicToggle').textContent='♫ SOM ON'}else{musicStop();$('musicToggle').textContent='♫ SOM OFF'}};
