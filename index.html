@@ -9,23 +9,23 @@
 :root{--ink:#f5fbff;--panel:#102a35eF;--line:#ffffff25;--mint:#62e6b2;--gold:#ffd36c}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10242b;color:var(--ink);font-family:Inter,system-ui,Arial,sans-serif;touch-action:none}
 #game{position:fixed;inset:0}canvas{display:block}
-button{font:inherit;color:inherit;cursor:pointer;border:1px solid #ffffff35;background:#153440;border-radius:14px;padding:11px 14px;font-weight:750;box-shadow:0 5px 18px #0003}
+button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto;touch-action:manipulation;border:1px solid #ffffff35;background:#153440;border-radius:14px;padding:11px 14px;font-weight:750;box-shadow:0 5px 18px #0003}
 button:active{transform:scale(.97)}button:disabled{opacity:.42;cursor:not-allowed}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#hud{position:fixed;z-index:25;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:11px 14px;backdrop-filter:blur(12px);box-shadow:0 8px 30px #0003;font-size:13px;pointer-events:auto}
 #brand{font-weight:950;letter-spacing:.04em;font-size:12px}#levelName{font-size:16px;font-weight:850;margin-top:3px}
 #progress{height:8px;background:#ffffff20;border-radius:10px;overflow:hidden;width:min(210px,38vw);margin-top:8px}#bar{height:100%;width:0;background:linear-gradient(90deg,#55dba8,#b5f67b);transition:width .25s}
 #stats{text-align:right;min-width:112px;font-weight:750}#stats strong{color:var(--gold);font-size:17px}
-#hint{position:fixed;top:104px;left:50%;transform:translateX(-50%);background:#102a35dd;border:1px solid var(--line);padding:9px 14px;border-radius:12px;text-align:center;font-size:13px;max-width:90%;pointer-events:none}
+#hint{position:fixed;z-index:5;top:104px;left:50%;transform:translateX(-50%);background:#102a35dd;border:1px solid var(--line);padding:9px 14px;border-radius:12px;text-align:center;font-size:13px;max-width:90%;pointer-events:none}
 #crosshair{position:fixed;left:50%;top:50%;width:13px;height:13px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 0 7px #000;pointer-events:none}
-#tools{position:fixed;right:12px;bottom:14px;display:flex;gap:8px;align-items:end}
+#tools{position:fixed;z-index:30;right:12px;bottom:14px;pointer-events:auto;display:flex;gap:8px;align-items:end}
 .tool{min-width:67px;padding:10px 8px;font-size:11px;background:#102a35eF}.tool span{display:block;font-size:23px;margin-bottom:3px}.tool.active{border-color:var(--mint);background:#17604e;box-shadow:0 0 0 2px #62e6b244}
-#pad{position:fixed;left:14px;bottom:14px;width:126px;height:126px;border-radius:50%;background:#102a35a8;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
+#pad{position:fixed;z-index:20;left:14px;bottom:14px;width:126px;height:126px;border-radius:50%;background:#102a35a8;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
 #nub{position:absolute;width:50px;height:50px;left:36px;top:36px;border-radius:50%;background:#ffffffb8;border:2px solid white}
 #look{position:fixed;left:155px;bottom:22px;width:105px;height:105px;border-radius:50%;border:1px dashed #ffffff35;background:#102a3555;pointer-events:none}
 #look:after{content:'DESLIZE';position:absolute;inset:0;display:grid;place-items:center;font-size:9px;letter-spacing:.12em;color:#ffffff99}
 #toast{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);background:#102a35f2;border:1px solid var(--line);padding:10px 15px;border-radius:12px;font-weight:750;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
-#overlay{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#245461dd,#07151cf5);padding:18px}
+#overlay{position:fixed;inset:0;z-index:100;pointer-events:auto;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#245461dd,#07151cf5);padding:18px}
 .card{width:min(490px,100%);max-height:92vh;overflow:auto;background:#102a35f2;border:1px solid #ffffff2e;border-radius:25px;padding:25px;box-shadow:0 24px 80px #0008;text-align:center}
 .logo{font-size:42px;margin-bottom:3px}.card h1{font-size:clamp(24px,6vw,34px);margin:4px 0 8px;line-height:1.05}.card p{color:#c6dce2;line-height:1.5;font-size:14px;margin:8px 0 18px}
 .primary{background:linear-gradient(135deg,#20b982,#168b77);border:0;padding:14px 22px;font-size:15px;width:100%;margin-top:8px}
@@ -197,12 +197,12 @@ function finishLevel(){
  active=false;const seconds=Math.floor((performance.now()-startedAt)/1000);const medal=seconds<100?'🥇 OURO':seconds<180?'🥈 PRATA':'🥉 BRONZE';
  const bonus=(seconds<100?50:seconds<180?25:10)+(dailyActive?40:0);coins+=bonus;if(dailyActive)localStorage.setItem('sapoDaily',new Date().toISOString().slice(0,10));dailyActive=false;bestTimes[levelIndex]=Math.min(bestTimes[levelIndex]||99999,seconds);unlocked=Math.max(unlocked,Math.min(levels.length,levelIndex+2));saveGame();$('overlay').style.display='grid';
  $('menu').innerHTML='<div class="logo">🏆🐸</div><h1>Fase concluída!</h1><p>'+levels[levelIndex].emoji+' '+levels[levelIndex].name+' está brilhando!<br><b>'+medal+'</b><br>Tempo: '+formatTime(seconds)+' · Pontos: '+score+' · Bônus: +'+bonus+' moedas</p><button class="primary" id="next">'+(levelIndex===levels.length-1?'JOGAR NOVAMENTE':'PRÓXIMA FASE')+'</button><button class="secondary" id="home">VOLTAR AO MENU</button>';
- $('next').onclick=()=>{if(levelIndex<levels.length-1)levelIndex++;else levelIndex=0;startLevel()};$('home').onclick=showHome;
+
 }
 function formatTime(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function showHome(){
  active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🐸🫧</div><h1>Banheiro Brilhando 3D</h1><p>Ajude o sapinho a transformar ambientes bagunçados em lugares impecáveis. Use o produto, esfregue e enxágue. Ganhe moedas, medalhas e desbloqueie novas fases!</p><div class="choice"><div>🧼 <b>Limpeza por etapas</b><small>Produto → esfregar → enxaguar</small></div><b>✓</b></div><div class="choice"><div>🏆 <b>Desafios e recompensas</b><small>Pontuação, tempo e medalhas</small></div><b>✓</b></div><button class="primary" id="play">COMEÇAR A JOGAR</button><button class="secondary" id="openShop">🛍️ Loja de melhorias</button><button class="secondary" id="openMap">🗺️ Mapa de fases</button><button class="secondary" id="daily">🎯 Desafio diário (+40 moedas)</button><p style="font-size:11px;margin-bottom:0">Computador: WASD + mouse · Celular: joystick + deslize para olhar</p>';
- $('play').onclick=startLevel;$('openShop').onclick=openShop;$('openMap').onclick=openMap;$('daily').onclick=startDaily;$('pauseBtn').onclick=pauseGame;$('daily').onclick=startDaily;
+
 }
 function startLevel(){
  if(levelIndex>=unlocked){toast('Conclua a fase anterior para desbloquear!');return}
@@ -210,11 +210,11 @@ function startLevel(){
 }
 function openShop(){
  $('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🛍️</div><h1>Loja do sapinho</h1><p>Moedas disponíveis: <b>'+coins+'</b>. Melhore seus equipamentos para ganhar mais pontos.</p><div class="choice"><div>🧽 Esponja reforçada <small>Mais pontos por limpeza · Nível '+upgrade.sponge+'</small></div><button id="buySponge">30 🪙</button></div><div class="choice"><div>🧴 Produto concentrado <small>Bônus de moedas · Nível '+upgrade.spray+'</small></div><button id="buySpray">30 🪙</button></div><button class="secondary" id="shopBack">VOLTAR</button>';
- $('buySponge').onclick=()=>buyUpgrade('sponge');$('buySpray').onclick=()=>buyUpgrade('spray');$('shopBack').onclick=showHome;
+
 }
 function buyUpgrade(type){if(coins<30){toast('Você precisa de 30 moedas.');return}coins-=30;upgrade[type]++;saveGame();toast('Melhoria comprada!');openShop();$('coins').textContent=coins}
-function openMap(){ $('overlay').style.display='grid';let h='<div class="logo">🗺️</div><h1>Mapa de aventuras</h1><p>Conclua as fases para desbloquear novos ambientes.</p>';levels.forEach((l,i)=>{h+='<div class="choice"><div>'+l.emoji+' <b>'+l.name+'</b><small>'+(i<unlocked?(bestTimes[i]!==undefined?'Recorde: '+formatTime(bestTimes[i]):'Disponível'):'🔒 Bloqueada')+'</small></div><button data-stage="'+i+'" '+(i>=unlocked?'disabled':'')+'>JOGAR</button></div>'});h+='<button class="secondary" id="mapBack">VOLTAR</button>';$('menu').innerHTML=h;document.querySelectorAll('[data-stage]').forEach(b=>b.onclick=()=>{levelIndex=+b.dataset.stage;startLevel()});$('mapBack').onclick=showHome}
-function pauseGame(){if(!active)return;active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">⏸️</div><h1>Jogo pausado</h1><button class="primary" id="resume">CONTINUAR</button><button class="secondary" id="pauseExit">SAIR</button>';$('resume').onclick=()=>{$('overlay').style.display='none';active=true};$('pauseExit').onclick=showHome}
+function openMap(){ $('overlay').style.display='grid';let h='<div class="logo">🗺️</div><h1>Mapa de aventuras</h1><p>Conclua as fases para desbloquear novos ambientes.</p>';levels.forEach((l,i)=>{h+='<div class="choice"><div>'+l.emoji+' <b>'+l.name+'</b><small>'+(i<unlocked?(bestTimes[i]!==undefined?'Recorde: '+formatTime(bestTimes[i]):'Disponível'):'🔒 Bloqueada')+'</small></div><button data-stage="'+i+'" '+(i>=unlocked?'disabled':'')+'>JOGAR</button></div>'});h+='<button class="secondary" id="mapBack">VOLTAR</button>';$('menu').innerHTML=h;}
+function pauseGame(){if(!active)return;active=false;$('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">⏸️</div><h1>Jogo pausado</h1><button class="primary" id="resume">CONTINUAR</button><button class="secondary" id="pauseExit">SAIR</button>';}
 function resize(){if(!renderer||!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1:1.35));renderer.setSize(innerWidth,innerHeight)}
 function animate(){
  requestAnimationFrame(animate);if(!renderer)return;const dt=Math.min(clock.getDelta(),.05),now=performance.now();
@@ -231,8 +231,8 @@ function animate(){
 function init(){
  renderer=new THREE.WebGLRenderer({antialias:innerWidth>700,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<800?1:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;root.appendChild(renderer.domElement);clock=new THREE.Clock();makeLevel();animate();
 }
-$('play').onclick=startLevel;$('openShop').onclick=openShop;$('openMap').onclick=openMap;$('daily').onclick=startDaily;$('pauseBtn').onclick=pauseGame;
-document.querySelectorAll('.tool[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));$('cleanBtn').onclick=interact;$('musicToggle').onclick=()=>{musicOn=!musicOn;if(musicOn){musicStart();$('musicToggle').textContent='♫ SOM ON'}else{musicStop();$('musicToggle').textContent='♫ SOM OFF'}};
+
+
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'){e.preventDefault();interact()}if(e.code==='Escape'||e.code==='KeyP')pauseGame()});
 document.addEventListener('keyup',e=>keys[e.code]=false);
 let pad=$('pad'),nub=$('nub');
@@ -245,6 +245,22 @@ document.addEventListener('pointermove',e=>{if(dragging&&active){yaw-=(e.clientX
 document.addEventListener('touchstart',e=>{for(const t of e.changedTouches){if(t.clientX>innerWidth*.38&&t.clientY<innerHeight-145&&!e.target.closest('#tools'))lookTouch={id:t.identifier,x:t.clientX,y:t.clientY}}},{passive:true});
 document.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(lookTouch&&t.identifier===lookTouch.id&&active){yaw-=(t.clientX-lookTouch.x)*.006;pitch=THREE.MathUtils.clamp(pitch-(t.clientY-lookTouch.y)*.005,-1.05,1.05);lookTouch.x=t.clientX;lookTouch.y=t.clientY}},{passive:true});
 document.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(lookTouch&&t.identifier===lookTouch.id)lookTouch=null});
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.tool){setTool(b.dataset.tool);return}
+ if(b.dataset.stage!==undefined){levelIndex=Number(b.dataset.stage);startLevel();return}
+ if(b.dataset.upgrade){buyUpgrade(b.dataset.upgrade);return}
+ switch(b.id){
+  case 'play':startLevel();break;case 'openShop':openShop();break;case 'openMap':openMap();break;
+  case 'daily':startDaily();break;case 'pauseBtn':pauseGame();break;case 'cleanBtn':interact();break;
+  case 'musicToggle':musicOn=!musicOn;if(musicOn){musicStart();b.textContent='♫ SOM ON'}else{musicStop();b.textContent='♫ SOM OFF'}break;
+  case 'shopBack':case 'mapBack':case 'home':case 'pauseExit':showHome();break;
+  case 'resume':$('overlay').style.display='none';active=true;break;
+  case 'next':if(levelIndex<levels.length-1)levelIndex++;else levelIndex=0;startLevel();break;
+ }
+});
+
 window.addEventListener('resize',resize);
 init();
 })();
