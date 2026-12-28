@@ -209,7 +209,7 @@ function startLevel(){
  $('overlay').style.display='none';cleaned=0;makeLevel();startedAt=performance.now();active=true;musicStart();setTool('spray');$('levelName').textContent=levels[levelIndex].emoji+' '+levels[levelIndex].name;updateHUD();toast('Vamos deixar tudo brilhando!');
 }
 function openShop(){
- $('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🛍️</div><h1>Loja do sapinho</h1><p>Moedas disponíveis: <b>'+coins+'</b>. Melhore seus equipamentos para ganhar mais pontos.</p><div class="choice"><div>🧽 Esponja reforçada <small>Mais pontos por limpeza · Nível '+upgrade.sponge+'</small></div><button id="buySponge">30 🪙</button></div><div class="choice"><div>🧴 Produto concentrado <small>Bônus de moedas · Nível '+upgrade.spray+'</small></div><button id="buySpray">30 🪙</button></div><button class="secondary" id="shopBack">VOLTAR</button>';
+ $('overlay').style.display='grid';$('menu').innerHTML='<div class="logo">🛍️</div><h1>Loja do sapinho</h1><p>Moedas disponíveis: <b>'+coins+'</b>. Melhore seus equipamentos para ganhar mais pontos.</p><div class="choice"><div>🧽 Esponja reforçada <small>Mais pontos por limpeza · Nível '+upgrade.sponge+'</small></div><button id="buySponge" data-upgrade="sponge">30 🪙</button></div><div class="choice"><div>🧴 Produto concentrado <small>Bônus de moedas · Nível '+upgrade.spray+'</small></div><button id="buySpray" data-upgrade="spray">30 🪙</button></div><button class="secondary" id="shopBack">VOLTAR</button>';
 
 }
 function buyUpgrade(type){if(coins<30){toast('Você precisa de 30 moedas.');return}coins-=30;upgrade[type]++;saveGame();toast('Melhoria comprada!');openShop();$('coins').textContent=coins}
